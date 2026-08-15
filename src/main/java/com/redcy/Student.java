@@ -1,4 +1,4 @@
-package com.webdev2;
+package com.redcy;
 
 public class Student implements Gradable {
     private String name;

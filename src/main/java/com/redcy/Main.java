@@ -1,4 +1,4 @@
-package com.webdev2;
+package com.redcy;
 
 public class Main {
     public static void main(String[] args) {
