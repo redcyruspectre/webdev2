@@ -27,7 +27,7 @@ public class Student implements Gradable {
 
     @Override
     public String computeStanding() {
-        return age >= 18 ? "Regular Standing" : "Junior Standing";
+        return age >= 18 ? "Good Standing" : "Provisional Standing";
     }
 
     @Override
