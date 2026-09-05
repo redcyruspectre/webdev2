@@ -1,13 +1,14 @@
-# WebDev 2 — Lab 3: Spring MVC Controller Application (`week3`)
+# WebDev 2 — Lab 4: Server-Rendered CRUD Interface (`week4`)
 
-A Spring MVC controller application built with Spring Boot, demonstrating HTTP request mapping (`@Controller`, `@RequestMapping`, `@GetMapping`, `@PostMapping`), path variables (`@PathVariable`), optional query parameter filtering (`@RequestParam(required = false)`), `Model`-driven views, Post/Redirect/Get, and explicit HTTP status codes (`ResponseEntity` and `@ResponseStatus`).
+A server-rendered Spring Boot + Thymeleaf application demonstrating dynamic template rendering (`th:text`, `th:each`, `th:if`), shared layout fragments (`th:fragment` / `th:replace`), object-bound HTML forms (`th:object`, `th:field`, `th:action`), Post/Redirect/Get, and server-side binding error handling (`BindingResult` + `th:errors`).
 
 ## Tech Stack
 
 - Java 17
 - Spring Boot 4.2.0
-- Maven Wrapper (`mvnw` / `mvnw.cmd`)
 - Spring Web (`spring-boot-starter-webmvc`)
+- Thymeleaf (`spring-boot-starter-thymeleaf`)
+- Maven Wrapper (`mvnw` / `mvnw.cmd`)
 
 ## Port
 
@@ -23,20 +24,21 @@ The application runs on port **`8082`** (`server.port=8082` in `src/main/resourc
 .\mvnw.cmd spring-boot:run
 ```
 
-## Endpoints (`/books`)
+Then open http://localhost:8082/products in a browser.
 
-| Method | Path | Description | Status Code |
-|---|---|---|---|
-| `GET` | `/books` | Returns all books in the in-memory list | `200 OK` |
-| `GET` | `/books?author=<name>` | Filters books by author (optional query param) | `200 OK` |
-| `GET` | `/books/{id}` | Returns a single book by ID via `ResponseEntity<Book>` | `200 OK` / `404 Not Found` |
-| `GET` | `/books/{id}/view` | Populates `Model` with `"book"` and returns view `"book-detail"` | MVC view |
-| `POST` | `/books` | Adds a new book and redirects to `/books` (PRG pattern) | `201 Created` (`Location: /books`) |
+## Endpoints & Templates
+
+| Method | Path | Template / Action |
+|---|---|---|
+| `GET` | `/products` | Renders `templates/products.html` with all products (or empty-state message) |
+| `GET` | `/products/{id}` | Renders `templates/product-detail.html` with product details & nested `category` fields |
+| `GET` | `/products/new` | Renders `templates/product-form.html` bound to an empty `Product` object |
+| `POST` | `/products` | Validates/binds form data via `BindingResult`; redisplays `product-form.html` on errors, or saves and redirects to `/products` |
 
 ## Summary of Tasks 1–5
 
-- **Task 1 — List & Detail Endpoints:** Created `Book` model (`id`, `title`, `author`) and `BookController` (`@Controller`, `@RequestMapping("/books")`) with `GET /books` and `GET /books/{id}` (`screenshot/task1.png`).
-- **Task 2 — Request Parameter Filtering:** Added `@RequestParam(name = "author", required = false)` to `GET /books` to filter by author when supplied and return all books when omitted (`screenshot/task2-1.png`, `screenshot/task2-2.png`).
-- **Task 3 — Model-Driven Detail View:** Populated `model.addAttribute("book", found)` and returned `"book-detail"` in `getBookDetailView` (`screenshot/task3.png`).
-- **Task 4 — Create Endpoint with Post/Redirect/Get:** Added `POST /books` saving the new `Book` to the in-memory `List<Book>` and returning `"redirect:/books"` (`screenshot/task4.png`).
-- **Task 5 — Meaningful Status Codes:** Refactored `GET /books/{id}` to return `ResponseEntity<Book>` (`200 OK` / `404 Not Found`) and added `@ResponseStatus(HttpStatus.CREATED)` (`201 Created`) to `POST /books` (`screenshot/task5-200.png`, `screenshot/task5-404.png`, `screenshot/task5-201.png`).
+- **Task 1 — Product List Template:** Created `templates/products.html` using `th:each` and `th:text` to display products and `th:if="${#lists.isEmpty(products)}"` for the empty-state message (`screenshot/task1-products.png`).
+- **Task 2 — Product Detail Template:** Created `templates/product-detail.html` displaying `product.name`, `product.price`, and nested properties `product.category.name` and `product.category.description` (`screenshot/task2-product-detail.png`).
+- **Task 3 — Shared Navigation Fragment:** Extracted the navigation bar into `templates/fragments/navbar.html` (`th:fragment="navbar"`) and included it across `products.html`, `product-detail.html`, and `product-form.html` via `th:replace="~{fragments/navbar :: navbar}"` (`screenshot/task1-products.png`, `screenshot/task2-product-detail.png`).
+- **Task 4 — Create Form:** Built `templates/product-form.html` using `th:object="${product}"`, `th:field` inputs (`name`, `price`, `category.name`, `category.description`), and `th:action="@{/products}"`, redirecting to `GET /products` after saving (`screenshot/task4-form.png`, `screenshot/task4-after-submit.png`).
+- **Task 5 — Binding Errors on Create Form:** Updated `POST /products` to accept `@ModelAttribute("product") Product product` immediately followed by `BindingResult result`, returning `"product-form"` on `result.hasErrors()` and rendering field-specific errors with `th:errors` (`screenshot/task5-binding-error.png`).

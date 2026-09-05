@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="navbar" class="navbar">
+    <a class="navbar-brand" th:href="@{/products}">WebDev2 Product Store</a>
+    <ul class="navbar-links">
+        <li><a th:href="@{/products}">All Products</a></li>
+        <li><a th:href="@{/products/new}">+ Add Product</a></li>
+    </ul>
+</nav>
+</body>
+</html>
