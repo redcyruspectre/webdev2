@@ -48,7 +48,7 @@ body {
 }
 
 .container {
-    max-width: 900px;
+    max-width: 1080px;
     margin: 2rem auto;
     padding: 0 1.25rem;
 }
@@ -91,6 +91,42 @@ h1 {
 .btn-secondary {
     background-color: #e2e8f0;
     color: #1e293b;
+}
+
+.btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.inline-form {
+    display: inline;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+textarea {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 0.98rem;
+    font-family: inherit;
+    resize: vertical;
+}
+
+textarea.input-error {
+    border-color: #dc2626;
+    background-color: #fef2f2;
 }
 
 table {
