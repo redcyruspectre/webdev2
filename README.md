@@ -1,6 +1,6 @@
-# WebDev 2 — Lab 5: Movie Watchlist Manager (`week5`)
+# WebDev 2 — Prelim Lab Exam: Task Tracker (`prelim`)
 
-A server-rendered Spring Boot CRUD application for managing a personal **Movie Watchlist**, built with a clean **Controller → Service → Repository** layered architecture, **Jakarta Bean Validation**, and **Thymeleaf** templates.
+A server-rendered Spring Boot MVC application for tracking personal tasks, demonstrating layered architecture (`Controller → Service → Repository`), constructor-based dependency injection, Thymeleaf templates, Jakarta Bean Validation, Post/Redirect/Get, and custom exception handling.
 
 ## Tech Stack
 
@@ -11,37 +11,32 @@ A server-rendered Spring Boot CRUD application for managing a personal **Movie W
 - Jakarta Bean Validation (`spring-boot-starter-validation`)
 - Maven Wrapper (`mvnw` / `mvnw.cmd`)
 
-## Port
-
-The application runs on port **`8082`** (`server.port=8082` in `src/main/resources/application.properties`).
-
 ## How to Build & Run
 
 ```powershell
-# Build & run tests
+# Build and run tests
 .\mvnw.cmd clean package
 
-# Start the application
+# Start the application (runs on port 8082)
 .\mvnw.cmd spring-boot:run
 ```
 
-Open http://localhost:8082/movies in your browser.
+Open http://localhost:8082/tasks in your browser.
 
-## CRUD Endpoints
+## Endpoints
 
-| Method | Path | Operation | Description |
-|---|---|---|---|
-| `GET` | `/movies` | **Read** | Displays all movies in the watchlist table (`templates/movies/list.html`) |
-| `GET` | `/movies/new` | **Create (Form)** | Displays the add-movie form (`templates/movies/form.html`) |
-| `POST` | `/movies` | **Create (Submit)** | Validates input via `@Valid` + `BindingResult`; saves and redirects to `/movies` |
-| `GET` | `/movies/{id}/edit` | **Update (Form)** | Displays a pre-populated edit form (`templates/movies/form.html`) |
-| `POST` | `/movies/{id}` | **Update (Submit)** | Validates updated values via `@Valid` + `BindingResult`; updates and redirects to `/movies` |
-| `POST` | `/movies/{id}/delete` | **Delete** | Removes the movie by ID and redirects to `/movies` |
+| Method | Path | View / Action |
+|---|---|---|
+| `GET` | `/tasks` | Lists all tasks (`templates/task-list.html`), with empty-state fallback |
+| `GET` | `/tasks/{id}` | Displays all fields of a single task (`templates/task-detail.html`), or throws `TaskNotFoundException` |
+| `GET` | `/tasks/new` | Displays the new-task form bound to an empty `Task` (`templates/task-form.html`) |
+| `POST` | `/tasks` | Validates with `@Valid` + `BindingResult`; redisplays form on errors, or saves and redirects to `/tasks` |
+| `GET` | `/tasks/999` | Handled by `@ExceptionHandler(TaskNotFoundException.class)` returning `404` + `templates/error/not-found.html` |
 
-## Layered Architecture Summary
+## Package Structure
 
-- **Specification:** [crud-app-spec.md](crud-app-spec.md) defines the domain description, functional requirements (`REQ-1`–`REQ-5`), and entity constraints.
-- **Model:** `com.redcy.webdev2.model.Movie` (7 fields with `@NotBlank`, `@Size`, `@NotNull`, `@Min`, `@Max` validation constraints).
-- **Repository:** `com.redcy.webdev2.repository.MovieRepository` & `InMemoryMovieRepository` (`@Repository`) managing thread-safe in-memory storage (`Map<Long, Movie>`).
-- **Service:** `com.redcy.webdev2.service.MovieService` (`@Service`) encapsulating business logic and delegating persistence to `MovieRepository`.
-- **Controller & Views:** `com.redcy.webdev2.controller.MovieController` (`@Controller`) wired to Thymeleaf templates (`templates/movies/list.html`, `templates/movies/form.html`, `templates/fragments/navbar.html`).
+- `com.redcy.webdev2.model.Task` — Encapsulated entity (`id`, `title`, `description`, `completed`) with `@NotBlank` and `@Size` constraints
+- `com.redcy.webdev2.repository.TaskRepository` — `@Repository` in-memory `List<Task>` storage (`findAll`, `findById`, `save`)
+- `com.redcy.webdev2.service.TaskService` — `@Service` delegating to `TaskRepository` via constructor injection
+- `com.redcy.webdev2.controller.TaskController` — `@Controller` routing, validation, PRG redirect, and `@ExceptionHandler`
+- `com.redcy.webdev2.exception.TaskNotFoundException` — Custom `RuntimeException` for missing task IDs
