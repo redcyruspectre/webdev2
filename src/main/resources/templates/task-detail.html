@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${task.title} + ' — Task Tracker'">Task Detail</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" th:href="@{/tasks}">Task Tracker</a>
+    <ul class="nav-links">
+        <li><a th:href="@{/tasks}">All Tasks</a></li>
+        <li><a th:href="@{/tasks/new}">+ New Task</a></li>
+    </ul>
+</header>
+
+<main class="container">
+    <div class="card">
+        <div class="header-row">
+            <h1 th:text="${task.title}">Task Title</h1>
+            <span th:class="${task.completed} ? 'badge badge-done' : 'badge badge-pending'"
+                  th:text="${task.completed} ? 'Completed' : 'Pending'">Pending</span>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-label">Task ID</div>
+            <div th:text="${task.id}">1</div>
+
+            <div class="detail-label">Title</div>
+            <div th:text="${task.title}">Sample Task</div>
+
+            <div class="detail-label">Description</div>
+            <div th:text="${#strings.isEmpty(task.description)} ? 'No description provided.' : ${task.description}">
+                Task description
+            </div>
+
+            <div class="detail-label">Completed</div>
+            <div th:text="${task.completed} ? 'Yes (Completed)' : 'No (Pending)'">No</div>
+        </div>
+
+        <div class="form-actions">
+            <a class="btn btn-secondary" th:href="@{/tasks}">&larr; Back to Task List</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

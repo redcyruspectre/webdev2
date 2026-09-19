@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Tracker — All Tasks</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" th:href="@{/tasks}">Task Tracker</a>
+    <ul class="nav-links">
+        <li><a th:href="@{/tasks}">All Tasks</a></li>
+        <li><a th:href="@{/tasks/new}">+ New Task</a></li>
+    </ul>
+</header>
+
+<main class="container">
+    <div class="card">
+        <div class="header-row">
+            <h1>My Tasks</h1>
+            <a class="btn btn-primary" th:href="@{/tasks/new}">+ Add Task</a>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(tasks)}">
+            No tasks found. Click "+ Add Task" to create your first task.
+        </div>
+
+        <table th:unless="${#lists.isEmpty(tasks)}">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="task : ${tasks}">
+                    <td th:text="${task.id}">1</td>
+                    <td th:text="${task.title}">Sample Task</td>
+                    <td>
+                        <span th:class="${task.completed} ? 'badge badge-done' : 'badge badge-pending'"
+                              th:text="${task.completed} ? 'Completed' : 'Pending'">Pending</span>
+                    </td>
+                    <td>
+                        <a class="btn btn-secondary" th:href="@{/tasks/{id}(id=${task.id})}">View Details</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

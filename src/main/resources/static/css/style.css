@@ -6,35 +6,35 @@
 
 body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #f4f6f9;
-    color: #1f2937;
+    background-color: #f3f5f9;
+    color: #1e293b;
     line-height: 1.5;
 }
 
-.navbar {
-    background-color: #1e293b;
+.topbar {
+    background-color: #0f172a;
     color: #ffffff;
     padding: 1rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.12);
 }
 
-.navbar-brand {
+.brand {
     font-size: 1.25rem;
     font-weight: 700;
     color: #ffffff;
     text-decoration: none;
 }
 
-.navbar-links {
+.nav-links {
     display: flex;
-    gap: 1.25rem;
+    gap: 1rem;
     list-style: none;
 }
 
-.navbar-links a {
+.nav-links a {
     color: #cbd5e1;
     text-decoration: none;
     font-weight: 500;
@@ -42,13 +42,13 @@ body {
     border-radius: 6px;
 }
 
-.navbar-links a:hover {
-    background-color: #334155;
+.nav-links a:hover {
+    background-color: #1e293b;
     color: #ffffff;
 }
 
 .container {
-    max-width: 1080px;
+    max-width: 880px;
     margin: 2rem auto;
     padding: 0 1.25rem;
 }
@@ -57,7 +57,7 @@ body {
     background: #ffffff;
     border-radius: 10px;
     padding: 1.75rem 2rem;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 
 .header-row {
@@ -68,7 +68,7 @@ body {
 }
 
 h1 {
-    font-size: 1.6rem;
+    font-size: 1.55rem;
     color: #0f172a;
 }
 
@@ -93,42 +93,6 @@ h1 {
     color: #1e293b;
 }
 
-.btn-danger {
-    background-color: #dc2626;
-    color: #ffffff;
-}
-
-.action-buttons {
-    display: flex;
-    gap: 0.45rem;
-    align-items: center;
-}
-
-.inline-form {
-    display: inline;
-}
-
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-}
-
-textarea {
-    width: 100%;
-    padding: 0.65rem 0.8rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 0.98rem;
-    font-family: inherit;
-    resize: vertical;
-}
-
-textarea.input-error {
-    border-color: #dc2626;
-    background-color: #fef2f2;
-}
-
 table {
     width: 100%;
     border-collapse: collapse;
@@ -137,12 +101,12 @@ table {
 th, td {
     text-align: left;
     padding: 0.85rem 0.75rem;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e2e8f0;
 }
 
 th {
     background-color: #f8fafc;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #475569;
@@ -150,12 +114,20 @@ th {
 
 .badge {
     display: inline-block;
-    background-color: #e0f2fe;
-    color: #0369a1;
-    padding: 0.2rem 0.6rem;
+    padding: 0.22rem 0.65rem;
     border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 600;
+}
+
+.badge-done {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.badge-pending {
+    background-color: #fef3c7;
+    color: #92400e;
 }
 
 .empty-state {
@@ -169,8 +141,8 @@ th {
 
 .detail-grid {
     display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: 0.85rem 1rem;
+    grid-template-columns: 160px 1fr;
+    gap: 0.9rem 1rem;
     margin: 1.5rem 0;
 }
 
@@ -190,17 +162,35 @@ label {
     color: #334155;
 }
 
-input[type="text"] {
+input[type="text"],
+textarea {
     width: 100%;
     padding: 0.65rem 0.8rem;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
-    font-size: 0.98rem;
+    font-size: 0.96rem;
+    font-family: inherit;
 }
 
-input.input-error {
+textarea {
+    resize: vertical;
+}
+
+input.input-error,
+textarea.input-error {
     border-color: #dc2626;
     background-color: #fef2f2;
+}
+
+.checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.checkbox-row label {
+    margin-bottom: 0;
+    font-weight: 500;
 }
 
 .error-message {
@@ -215,4 +205,23 @@ input.input-error {
     display: flex;
     gap: 0.75rem;
     margin-top: 1.5rem;
+}
+
+.error-card {
+    text-align: center;
+    padding: 2.5rem 2rem;
+}
+
+.error-code {
+    font-size: 3.5rem;
+    font-weight: 800;
+    color: #dc2626;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+}
+
+.error-text {
+    color: #475569;
+    margin: 0.75rem 0 1.75rem;
+    font-size: 1.05rem;
 }
