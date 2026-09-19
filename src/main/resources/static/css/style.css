@@ -93,6 +93,16 @@ h1 {
     color: #1e293b;
 }
 
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.inline-form {
+    display: inline;
+}
+
 table {
     width: 100%;
     border-collapse: collapse;

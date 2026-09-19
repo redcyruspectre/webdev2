@@ -31,7 +31,7 @@
                     <th>ID</th>
                     <th>Title</th>
                     <th>Status</th>
-                    <th>Details</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -43,7 +43,13 @@
                               th:text="${task.completed} ? 'Completed' : 'Pending'">Pending</span>
                     </td>
                     <td>
-                        <a class="btn btn-secondary" th:href="@{/tasks/{id}(id=${task.id})}">View Details</a>
+                        <div class="action-buttons">
+                            <a class="btn btn-secondary" th:href="@{/tasks/{id}(id=${task.id})}">View Details</a>
+                            <form th:action="@{/tasks/{id}/toggle(id=${task.id})}" method="post" class="inline-form">
+                                <button type="submit" class="btn btn-secondary"
+                                        th:text="${task.completed} ? 'Mark Pending' : 'Mark Done'">Toggle</button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
             </tbody>

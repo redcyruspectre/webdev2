@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import com.redcy.webdev2.exception.TaskNotFoundException;
 import com.redcy.webdev2.model.Task;
 import com.redcy.webdev2.repository.TaskRepository;
 
@@ -33,5 +34,12 @@ public class TaskService {
             task.setDescription(task.getDescription().trim());
         }
         return taskRepository.save(task);
+    }
+
+    public Task toggleCompleted(Long id) {
+        Task task = taskRepository.findById(id)
+                .orElseThrow(() -> new TaskNotFoundException(id));
+        task.setCompleted(!task.isCompleted());
+        return task;
     }
 }
