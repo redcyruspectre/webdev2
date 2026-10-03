@@ -24,6 +24,14 @@ public class EntityLifecycleRunner implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
+        Long existing = entityManager
+                .createQuery("SELECT COUNT(u) FROM User u WHERE u.username = :username", Long.class)
+                .setParameter("username", "redcy_user")
+                .getSingleResult();
+        if (existing > 0) {
+            return;
+        }
+
         log.info("=== Lab 7 Task 3: JPA Entity Lifecycle Demonstration ===");
 
         // 1. Transient state: new User instance not yet tracked by JPA

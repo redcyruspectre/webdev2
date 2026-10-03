@@ -1,9 +1,11 @@
 package com.redcy.webdev2.service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.redcy.webdev2.model.Pet;
@@ -59,6 +61,16 @@ public class PetService {
 
     public List<String> getAllSpecies() {
         return petRepository.findAllSpecies();
+    }
+
+    @Transactional
+    public List<Pet> batchRegister(List<Pet> pets) {
+        List<Pet> saved = new ArrayList<>();
+        for (Pet p : pets) {
+            validatePet(p);
+            saved.add(petRepository.saveAndFlush(p));
+        }
+        return saved;
     }
 
     private void validatePet(Pet pet) {
