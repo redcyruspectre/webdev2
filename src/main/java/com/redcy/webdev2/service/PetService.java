@@ -49,6 +49,18 @@ public class PetService {
         petRepository.deleteById(id);
     }
 
+    public List<Pet> getPetsBySpecies(String species) {
+        return petRepository.findBySpeciesIgnoreCase(species);
+    }
+
+    public List<Pet> searchPetsByName(String keyword) {
+        return petRepository.findByNameContainingIgnoreCase(keyword);
+    }
+
+    public List<String> getAllSpecies() {
+        return petRepository.findAllSpecies();
+    }
+
     private void validatePet(Pet pet) {
         if (pet == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Pet payload is required.");

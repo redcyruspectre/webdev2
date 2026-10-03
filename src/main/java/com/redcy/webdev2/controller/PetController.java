@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.redcy.webdev2.model.Pet;
@@ -51,5 +52,20 @@ public class PetController {
     public ResponseEntity<Void> removePet(@PathVariable("id") Long id) {
         petService.removePet(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/species")
+    public ResponseEntity<List<Pet>> getBySpecies(@RequestParam("name") String name) {
+        return ResponseEntity.ok(petService.getPetsBySpecies(name));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<Pet>> searchByName(@RequestParam("keyword") String keyword) {
+        return ResponseEntity.ok(petService.searchPetsByName(keyword));
+    }
+
+    @GetMapping("/species-list")
+    public ResponseEntity<List<String>> getSpeciesList() {
+        return ResponseEntity.ok(petService.getAllSpecies());
     }
 }
