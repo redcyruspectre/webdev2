@@ -119,7 +119,7 @@ A many-to-many relationship must be modeled as an association entity whenever th
 ## Task 3 — Fetch Strategies Experiment — LAZY vs EAGER
 
 **Approach / explanation:**
-With `@ManyToOne(fetch = FetchType.LAZY)` on `Employee.department`, calling `employeeQueryService.findEmployeeDetached(empId)` outside a transaction closes the persistence context before returning; calling `detached.getDepartment().getName()` immediately throws `LazyInitializationException`. I fixed it in two ways: (a) keeping the session open using `@Transactional(readOnly = true)` in `EmployeeQueryService.getDepartmentNameTransactional(id)`, and (b) fetching both entities in a single join using JPQL `JOIN FETCH` (`findByIdWithDepartment`) and `@EntityGraph(attributePaths = "department")` (`findWithGraphById`), then compared Hibernate's prepared-statement counts.
+With `@ManyToOne(fetch = FetchType.LAZY)` on `Employee.department`, calling `employeeService.findEmployeeDetached(empId)` outside a transaction closes the persistence context before returning; calling `detached.getDepartment().getName()` immediately throws `LazyInitializationException`. I fixed it in two ways: (a) keeping the session open using `@Transactional(readOnly = true)` in `EmployeeService.getDepartmentNameTransactional(id)`, and (b) fetching both entities in a single join using JPQL `JOIN FETCH` (`findByIdWithDepartment`) and `@EntityGraph(attributePaths = "department")` (`findWithGraphById`), then compared Hibernate's prepared-statement counts.
 
 **Code / endpoint(s) used (if applicable):**
 ```java
@@ -130,7 +130,7 @@ Optional<Employee> findByIdWithDepartment(@Param("id") Long id);
 @EntityGraph(attributePaths = "department")
 Optional<Employee> findWithGraphById(Long id);
 
-// EmployeeQueryService.java
+// EmployeeService.java
 public Employee findEmployeeDetached(Long id) { // reproduces LazyInitializationException
     return employeeRepository.findById(id).orElseThrow();
 }

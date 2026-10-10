@@ -39,7 +39,7 @@ import com.redcy.webdev2.repository.StudentRepository;
 import com.redcy.webdev2.repository.TreatmentRepository;
 import com.redcy.webdev2.repository.UserRepository;
 import com.redcy.webdev2.repository.VeterinarianRepository;
-import com.redcy.webdev2.service.EmployeeQueryService;
+import com.redcy.webdev2.service.EmployeeService;
 
 import jakarta.persistence.EntityManagerFactory;
 
@@ -52,7 +52,7 @@ class Lab9RelationshipsIntegrationTest {
     @Autowired private StudentRepository studentRepository;
     @Autowired private CourseRepository courseRepository;
     @Autowired private EnrollmentRepository enrollmentRepository;
-    @Autowired private EmployeeQueryService employeeQueryService;
+    @Autowired private EmployeeService employeeService;
     @Autowired private OwnerRepository ownerRepository;
     @Autowired private VeterinarianRepository veterinarianRepository;
     @Autowired private TreatmentRepository treatmentRepository;
@@ -115,7 +115,7 @@ class Lab9RelationshipsIntegrationTest {
 
         // 1. Reproduce LazyInitializationException outside transaction
         stats.clear();
-        Employee detached = employeeQueryService.findEmployeeDetached(empId);
+        Employee detached = employeeService.findEmployeeDetached(empId);
         long lazyFailQueries = stats.getPrepareStatementCount();
         assertThatThrownBy(() -> detached.getDepartment().getName())
                 .isInstanceOf(LazyInitializationException.class)
@@ -124,14 +124,14 @@ class Lab9RelationshipsIntegrationTest {
 
         // 2. Fix A: @Transactional read
         stats.clear();
-        String deptNameTx = employeeQueryService.getDepartmentNameTransactional(empId);
+        String deptNameTx = employeeService.getDepartmentNameTransactional(empId);
         long txQueries = stats.getPrepareStatementCount();
         assertThat(deptNameTx).isEqualTo("Platform");
         System.out.println("[LAB9_TASK3_TX] dept=" + deptNameTx + " queries=" + txQueries);
 
         // 3. Fix B1: JOIN FETCH query
         stats.clear();
-        Employee fetchedJoin = employeeQueryService.findEmployeeWithDepartmentJoinFetch(empId);
+        Employee fetchedJoin = employeeService.findEmployeeWithDepartmentJoinFetch(empId);
         long joinFetchQueries = stats.getPrepareStatementCount();
         assertThat(fetchedJoin.getDepartment().getName()).isEqualTo("Platform");
         System.out.println("[LAB9_TASK3_JOIN_FETCH] dept=" + fetchedJoin.getDepartment().getName()
@@ -139,7 +139,7 @@ class Lab9RelationshipsIntegrationTest {
 
         // 4. Fix B2: @EntityGraph query
         stats.clear();
-        Employee fetchedGraph = employeeQueryService.findEmployeeWithDepartmentEntityGraph(empId);
+        Employee fetchedGraph = employeeService.findEmployeeWithDepartmentEntityGraph(empId);
         long graphQueries = stats.getPrepareStatementCount();
         assertThat(fetchedGraph.getDepartment().getName()).isEqualTo("Platform");
         System.out.println("[LAB9_TASK3_ENTITY_GRAPH] dept=" + fetchedGraph.getDepartment().getName()

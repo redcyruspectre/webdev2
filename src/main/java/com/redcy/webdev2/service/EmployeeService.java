@@ -7,20 +7,20 @@ import com.redcy.webdev2.model.Employee;
 import com.redcy.webdev2.repository.EmployeeRepository;
 
 @Service
-public class EmployeeQueryService {
+public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
 
-    public EmployeeQueryService(EmployeeRepository employeeRepository) {
+    public EmployeeService(EmployeeRepository employeeRepository) {
         this.employeeRepository = employeeRepository;
     }
 
-    // Non-transactional read: accessing employee.getDepartment().getName() after this returns triggers LazyInitializationException
+    // Non-transactional read: accessing employee.getDepartment().getName() outside throws LazyInitializationException
     public Employee findEmployeeDetached(Long id) {
         return employeeRepository.findById(id).orElseThrow();
     }
 
-    // Fix A: Keep the Hibernate session open with @Transactional so the LAZY proxy initializes on demand (2 SQL queries)
+    // Fix A: Keep Hibernate session open with @Transactional so LAZY proxy initializes on demand (2 SQL queries)
     @Transactional(readOnly = true)
     public String getDepartmentNameTransactional(Long id) {
         Employee employee = employeeRepository.findById(id).orElseThrow();
