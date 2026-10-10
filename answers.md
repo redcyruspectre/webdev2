@@ -1,194 +1,279 @@
-# Lab 8: Database-Backed CRUD Application — Answers & Evidence
+# WEBDEV2 — Week 9 Lab Answers
 
-## Task 1 — Create the Repository Interface
+Name: Redcy (`redcyruspectre`)
+Student ID: *(fill in your student ID)*
+GitHub repo: https://github.com/redcyruspectre/webdev2
+Date submitted: 2026-10-10
 
-### `PetRepository.java`
+---
+
+## Task 1 — One-to-One + One-to-Many Mappings
+
+**Approach / explanation:**
+For the 1:1 relationship, `User` (`app_users`) is the owning side holding `@OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)` with `@JoinColumn(name = "profile_id")`, while `UserProfile` (`user_profiles`) is the inverse side with `@OneToOne(mappedBy = "profile")`. For the 1:N relationship, `Employee` (`employees`) is the owning side holding the foreign key via `@ManyToOne(fetch = FetchType.LAZY)` and `@JoinColumn(name = "department_id", nullable = false)`, while `Department` (`departments`) is the inverse side with `@OneToMany(mappedBy = "department", ...)`. Helper methods `User.setProfile(...)`, `Department.addEmployee(...)`, and `Department.removeEmployee(...)` update both sides in memory so JPA's persistence context always sees a consistent object graph.
+
+**Code / endpoint(s) used (if applicable):**
 ```java
-package com.redcy.webdev2.repository;
+// User.java (owning side of 1:1)
+@OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
+@JoinColumn(name = "profile_id")
+private UserProfile profile;
 
-import java.util.List;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import com.redcy.webdev2.model.Pet;
+// UserProfile.java (inverse side of 1:1)
+@OneToOne(mappedBy = "profile", fetch = FetchType.LAZY)
+private User user;
 
-public interface PetRepository extends JpaRepository<Pet, Long> {
-    List<Pet> findBySpeciesIgnoreCase(String species);
-    List<Pet> findByNameContainingIgnoreCase(String keyword);
+// Department.java (inverse side of 1:N with bidirectional helpers)
+@OneToMany(mappedBy = "department", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, orphanRemoval = true, fetch = FetchType.LAZY)
+private List<Employee> employees = new ArrayList<>();
 
-    @Query("SELECT DISTINCT p.species FROM Pet p")
-    List<String> findAllSpecies();
+public void addEmployee(Employee employee) {
+    employees.add(employee);
+    employee.setDepartment(this);
 }
-```
 
-### Smoke-Test Evidence (`PetDataSeeder` + `PetControllerIntegrationTest`)
-`PetDataSeeder` seeds 5 clinic pets on startup and calls `petRepository.findAll()` with zero custom SQL written:
-```text
-[TASK1_FIND_ALL] count=5 first=Pet{id=1, microchipNumber='MC-2026-001', name='Bantay', species='Dog', breed='Aspin'}
-```
-
----
-
-## Task 2 — Full CRUD via Service Layer & REST Controller
-
-### Key Service & Controller Snippets
-- `PetService` (`@Service`, constructor-injecting `PetRepository`) implements `registerPet(Pet)`, `getAllPets()`, `getPetById(Long)` (throws `ResponseStatusException(HttpStatus.NOT_FOUND)` when absent), `updatePet(Long, Pet)`, and `removePet(Long)`.
-- `PetController` (`@RestController`, `@RequestMapping("/api/pets")`) maps `POST`, `GET`, `GET /{id}`, `PUT /{id}`, and `DELETE /{id}` to `PetService`.
-
-### Verified Request / Response Samples (All 5 Operations)
-
-1. **`POST /api/pets` → `201 Created`**
-   - Request body:
-     ```json
-     {"microchipNumber":"MC-2026-CRUD-1","name":"Milo","species":"Dog","breed":"Beagle"}
-     ```
-   - Response (`201 Created`):
-     ```json
-     {"id":6,"microchipNumber":"MC-2026-CRUD-1","name":"Milo","species":"Dog","breed":"Beagle"}
-     ```
-
-2. **`GET /api/pets` → `200 OK`**
-   ```json
-   [
-     {"id":1,"microchipNumber":"MC-2026-001","name":"Bantay","species":"Dog","breed":"Aspin"},
-     {"id":2,"microchipNumber":"MC-2026-002","name":"Muning","species":"Cat","breed":"Siamese"},
-     {"id":3,"microchipNumber":"MC-2026-003","name":"Bruno","species":"Dog","breed":"Golden Retriever"},
-     {"id":4,"microchipNumber":"MC-2026-004","name":"Luna","species":"Cat","breed":"Persian"},
-     {"id":5,"microchipNumber":"MC-2026-005","name":"Kiwi","species":"Bird","breed":"Cockatiel"},
-     {"id":6,"microchipNumber":"MC-2026-CRUD-1","name":"Milo","species":"Dog","breed":"Beagle"}
-   ]
-   ```
-
-3. **`GET /api/pets/6` → `200 OK`**
-   ```json
-   {"id":6,"microchipNumber":"MC-2026-CRUD-1","name":"Milo","species":"Dog","breed":"Beagle"}
-   ```
-
-4. **`PUT /api/pets/6` → `200 OK`**
-   - Request body:
-     ```json
-     {"microchipNumber":"MC-2026-CRUD-1","name":"Milo Jr.","species":"Dog","breed":"Beagle Mix"}
-     ```
-   - Response (`200 OK`):
-     ```json
-     {"id":6,"microchipNumber":"MC-2026-CRUD-1","name":"Milo Jr.","species":"Dog","breed":"Beagle Mix"}
-     ```
-
-5. **`DELETE /api/pets/6` → `204 No Content`** (followed by **`GET /api/pets/6` → `404 Not Found`**)
-   ```text
-   [TASK2_DELETE_204_AND_GET_404] deletedId=6
-   ```
-
----
-
-## Task 3 — Derived & Custom Query Methods
-
-### Verified Query Endpoint Responses
-
-1. **`GET /api/pets/species?name=dog` → `200 OK`** (`findBySpeciesIgnoreCase`)
-   ```json
-   [
-     {"id":1,"microchipNumber":"MC-2026-001","name":"Bantay","species":"Dog","breed":"Aspin"},
-     {"id":3,"microchipNumber":"MC-2026-003","name":"Bruno","species":"Dog","breed":"Golden Retriever"}
-   ]
-   ```
-
-2. **`GET /api/pets/search?keyword=un` → `200 OK`** (`findByNameContainingIgnoreCase`)
-   ```json
-   [
-     {"id":2,"microchipNumber":"MC-2026-002","name":"Muning","species":"Cat","breed":"Siamese"},
-     {"id":3,"microchipNumber":"MC-2026-003","name":"Bruno","species":"Dog","breed":"Golden Retriever"},
-     {"id":4,"microchipNumber":"MC-2026-004","name":"Luna","species":"Cat","breed":"Persian"}
-   ]
-   ```
-
-3. **`GET /api/pets/species-list` → `200 OK`** (`@Query("SELECT DISTINCT p.species FROM Pet p")`)
-   ```json
-   ["Bird","Cat","Dog"]
-   ```
-
----
-
-## Task 4 — `@Transactional` and Rollback Observation
-
-### `PetService.batchRegister`
-```java
-@Transactional
-public List<Pet> batchRegister(List<Pet> pets) {
-    List<Pet> saved = new ArrayList<>();
-    for (Pet p : pets) {
-        validatePet(p);
-        saved.add(petRepository.saveAndFlush(p));
-    }
-    return saved;
+public void removeEmployee(Employee employee) {
+    employees.remove(employee);
+    employee.setDepartment(null);
 }
+
+// Employee.java (owning side of 1:N)
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "department_id", nullable = false)
+private Department department;
 ```
 
-### Observed SQL Log & Rollback Output
-Sending two pets sharing `microchipNumber = "MC-2026-BATCH-DUP"` (`GhostDog` followed by `DuplicateDog`):
+**Evidence (screenshot filename, request/response sample, or file reference in this folder):**
+Verified in `src/test/java/com/redcy/webdev2/Lab9RelationshipsIntegrationTest.java` (`task1_oneToOneAndOneToManySaveAndReadBack`):
 ```text
-WARN org.hibernate.orm.jdbc.error : HHH000247: ErrorCode: 23505, SQLState: 23505
-WARN org.hibernate.orm.jdbc.error : Unique index or primary key violation: "PUBLIC.CONSTRAINT_1 INDEX PUBLIC.CONSTRAINT_INDEX_1 ON PUBLIC.PET(MICROCHIP_NUMBER NULLS FIRST) VALUES ( /* 7 */ 'MC-2026-BATCH-DUP' )"; SQL statement:
-insert into pet (breed,microchip_number,name,species,id) values (?,?,?,?,default) [23505-252]
-
-[TASK4_ROLLBACK] countBefore=5 countAfter=5 firstPetSaved=false
+[LAB9_TASK1] Saved User id=2 profileId=1 | Saved Department id=2 employeesInDb=3
 ```
+Saving `Department("Engineering")` with two added `Employee`s (`Alice Reyes`, `Marco Santos`) cascaded the inserts into `employees` with `department_id` populated, and `employeeRepository.findAll()` returned the persisted linked records.
 
-### Explanation of What Happened
-1. Because `batchRegister` is annotated with `@Transactional`, Spring opens a single database transaction before the loop begins.
-2. On the first iteration, `saveAndFlush(firstPet)` executes an `INSERT INTO pet` for `GhostDog` (`MC-2026-BATCH-DUP`) inside that uncommitted transaction.
-3. On the second iteration, `saveAndFlush(secondPet)` attempts to insert the duplicate `MC-2026-BATCH-DUP`, violating the `UNIQUE` constraint on `microchip_number` and throwing `DataIntegrityViolationException` (an unchecked `RuntimeException`).
-4. Spring's transaction interceptor catches the unchecked exception and rolls back the entire transaction — undoing the first `INSERT` as well.
-5. After the failure, querying `pet` confirms `countAfter = 5` (identical to `countBefore = 5`) and `GhostDog` is **not** in the table — proving full atomicity (no partial save).
+**Reflection question:**
+_Which entity owns the `Department`–`Employee` relationship and why, and what value must `mappedBy` contain?_
+
+Your answer:
+`Employee` owns the `Department`–`Employee` relationship because in a relational database, the foreign key column (`department_id`) always lives on the "many" side table (`employees`). JPA treats whichever entity holds the `@JoinColumn` (foreign key) as the owning side. On the inverse side (`Department`), `mappedBy` must contain `"department"` — the exact **Java field name** in `Employee`, not the SQL column name `department_id`.
 
 ---
 
-## Task 5 — Debugging a Persistence Error
+## Task 2 — Many-to-Many Join Table + Association Entity
 
-### Defects Identified in the Broken Code
-1. **Missing `@GeneratedValue` on `@Id private Long id;`** — `id` is `null` on a new `Pet`, and without `@GeneratedValue(strategy = GenerationType.IDENTITY)`, JPA refuses to assign a primary key.
-2. **Null value for `nullable = false` column (`p.setMicrochipNumber(null);`)** — Violates `@Column(unique = true, nullable = false)` on `microchipNumber` (and `name`/`species` were also never populated).
-3. **Missing `species` (and `breed`) fields** — The `species` field was omitted completely from `Pet`, which breaks derived queries (`findBySpeciesIgnoreCase`) and JPQL queries (`SELECT DISTINCT p.species FROM Pet p`).
-4. **Missing boilerplate accessors/constructors** — Getters/setters (and explicit no-arg constructor once parameterized constructors are added) are required for JPA hydration and JSON serialization.
+**Approach / explanation:**
+I first implemented a direct `@ManyToMany` between `Student` (owning side with `@JoinTable(name = "student_course", joinColumns = @JoinColumn(name = "student_id"), inverseJoinColumns = @JoinColumn(name = "course_id"))`) and `Course` (`@ManyToMany(mappedBy = "courses")`) in commit `fe9fffe`. I then refactored it in commit `13d76ee` into an explicit `Enrollment` association entity holding `id`, `enrollmentDate`, `grade`, `@ManyToOne Student student`, and `@ManyToOne Course course`, with a composite unique constraint `uk_student_course(student_id, course_id)` so a student cannot enroll in the same course twice.
 
-### Three-Step Debugging Process
-
-1. **Stack Trace Analysis:**
-   - First, with `species` missing from `Pet`, Spring Data JPA fails at startup with `PropertyReferenceException: No property 'species' found for type 'Pet'` (or JPQL `SemanticException: Could not interpret path expression 'p.species'`).
-   - Next, calling `petRepository.save(p)` without `@GeneratedValue` throws `org.springframework.orm.jpa.JpaSystemException` wrapping `org.hibernate.id.IdentifierGenerationException: Identifier of entity 'com.redcy.webdev2.model.Pet' must be manually assigned before calling 'persist()'`.
-   - Once `@GeneratedValue` is added, saving with `p.setMicrochipNumber(null)` throws `org.springframework.dao.DataIntegrityViolationException` wrapping `org.hibernate.PropertyValueException: not-null property references a null or transient value: com.redcy.webdev2.model.Pet.microchipNumber` (or MySQL `SQLIntegrityConstraintViolationException: Column 'microchip_number' cannot be null`).
-
-2. **SQL Log Correlation (`spring.jpa.show-sql=true`, `logging.level.org.hibernate.SQL=DEBUG`):**
-   - For the missing `@GeneratedValue` and Hibernate's pre-insert `PropertyValueException` on `nullable = false`, **no `INSERT INTO pet` statement appears in the SQL log at all** — Hibernate aborted in memory before sending SQL to MySQL.
-   - If the null check is bypassed at the entity level and reaches the database, the SQL log shows `insert into pet (breed, microchip_number, name, species) values (?, ?, ?, ?)` immediately followed by the database `NOT NULL` constraint error (`ErrorCode: 1048` in MySQL).
-
-3. **Targeted Fixes Applied:**
-   - Added `@GeneratedValue(strategy = GenerationType.IDENTITY)` to `id` in `Pet.java`.
-   - Restored `species` (`@Column(nullable = false)`), `name` (`@Column(nullable = false)`), and `breed` fields with a no-arg constructor and full getters/setters in `Pet.java`.
-   - Validated required fields (`microchipNumber`, `name`, `species`) in `PetService.registerPet(Pet)` before calling `petRepository.save(pet)`, ensuring valid non-null values are supplied instead of `null`.
-
-### Fixed `Pet` Entity & Service Call
+**Code / endpoint(s) used (if applicable):**
 ```java
+// Step 1 (commit fe9fffe): Direct @ManyToMany on Student
+@ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
+@JoinTable(
+        name = "student_course",
+        joinColumns = @JoinColumn(name = "student_id"),
+        inverseJoinColumns = @JoinColumn(name = "course_id")
+)
+private Set<Course> courses = new HashSet<>();
+
+// Step 2 (commit 13d76ee): Enrollment association entity
 @Entity
-@Table(name = "pet")
-public class Pet {
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+@Table(
+        name = "enrollments",
+        uniqueConstraints = @UniqueConstraint(name = "uk_student_course", columnNames = {"student_id", "course_id"})
+)
+public class Enrollment {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "microchip_number", unique = true, nullable = false)
-    private String microchipNumber;
+    @Column(name = "enrollment_date", nullable = false)
+    private LocalDate enrollmentDate;
 
-    @Column(nullable = false)
-    private String name;
+    @Column(length = 10)
+    private String grade;
 
-    @Column(nullable = false)
-    private String species;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "student_id", nullable = false)
+    private Student student;
 
-    private String breed;
-    // no-arg constructor, parameterized constructor, getters & setters
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
 }
 ```
-```java
-Pet p = new Pet("MC-2026-099", "Milo", "Dog", "Beagle");
-Pet saved = petService.registerPet(p);
+
+**Evidence (screenshot filename, request/response sample, or file reference in this folder):**
+Verified in `Lab9RelationshipsIntegrationTest.task2_enrollmentAssociationEntityAndDuplicateRejection`:
+```text
+[LAB9_TASK2_OK] Enrolled id=1 student=Liam Cruz course=WEBDEV2 grade=1.25 date=2026-08-20
+WARN org.hibernate.orm.jdbc.error : HHH000247: ErrorCode: 23505, SQLState: 23505
+[LAB9_TASK2_DUP] Rejected duplicate: Unique index or primary key violation: "PUBLIC.UK_STUDENT_COURSE INDEX PUBLIC.UK_STUDENT_COURSE_INDEX_5 ON PUBLIC.ENROLLMENTS(STUDENT_ID NULLS FIRST, COURSE_ID NULLS FIRST) VALUES ( /* key:1 */ CAST(1 AS BIGINT), CAST(1 AS BIGINT))"
 ```
+
+**Reflection question:**
+_When must a many-to-many relationship be modeled as an association entity instead of a direct `@ManyToMany`, and what did the unique constraint protect in your test?_
+
+Your answer:
+A many-to-many relationship must be modeled as an association entity whenever the relationship itself carries extra attributes (such as `enrollmentDate` and `grade`), has its own lifecycle, or needs to be queried/updated independently. In the test, the composite unique constraint `uk_student_course(student_id, course_id)` prevented inserting a second `Enrollment` row for the same student (`Liam Cruz`) and course (`WEBDEV2`), causing the database to reject the duplicate with `DataIntegrityViolationException`.
+
+---
+
+## Task 3 — Fetch Strategies Experiment — LAZY vs EAGER
+
+**Approach / explanation:**
+With `@ManyToOne(fetch = FetchType.LAZY)` on `Employee.department`, calling `employeeQueryService.findEmployeeDetached(empId)` outside a transaction closes the persistence context before returning; calling `detached.getDepartment().getName()` immediately throws `LazyInitializationException`. I fixed it in two ways: (a) keeping the session open using `@Transactional(readOnly = true)` in `EmployeeQueryService.getDepartmentNameTransactional(id)`, and (b) fetching both entities in a single join using JPQL `JOIN FETCH` (`findByIdWithDepartment`) and `@EntityGraph(attributePaths = "department")` (`findWithGraphById`), then compared Hibernate's prepared-statement counts.
+
+**Code / endpoint(s) used (if applicable):**
+```java
+// EmployeeRepository.java
+@Query("SELECT e FROM Employee e JOIN FETCH e.department WHERE e.id = :id")
+Optional<Employee> findByIdWithDepartment(@Param("id") Long id);
+
+@EntityGraph(attributePaths = "department")
+Optional<Employee> findWithGraphById(Long id);
+
+// EmployeeQueryService.java
+public Employee findEmployeeDetached(Long id) { // reproduces LazyInitializationException
+    return employeeRepository.findById(id).orElseThrow();
+}
+
+@Transactional(readOnly = true) // Fix A: 2 SQL queries
+public String getDepartmentNameTransactional(Long id) {
+    Employee employee = employeeRepository.findById(id).orElseThrow();
+    return employee.getDepartment().getName();
+}
+
+public Employee findEmployeeWithDepartmentJoinFetch(Long id) { // Fix B: 1 SQL query
+    return employeeRepository.findByIdWithDepartment(id).orElseThrow();
+}
+```
+
+**Evidence (screenshot filename, request/response sample, or file reference in this folder):**
+Verified in `Lab9RelationshipsIntegrationTest.task3_fetchStrategiesLazyExceptionVsTransactionalVsJoinFetch` using Hibernate `Statistics`:
+```text
+[LAB9_TASK3_LAZY_EX] queries=1 exception=org.hibernate.LazyInitializationException: Could not initialize proxy [com.redcy.webdev2.model.Department#3] - no session
+[LAB9_TASK3_TX] dept=Platform queries=2
+[LAB9_TASK3_JOIN_FETCH] dept=Platform queries=1
+[LAB9_TASK3_ENTITY_GRAPH] dept=Platform queries=1
+```
+**Observation:** The non-transactional lazy load issued 1 `SELECT` on `employees` and failed when touching `department`. Wrapping in `@Transactional` succeeded but issued **2 separate SQL queries** (`employees`, then `departments`), which scales into the **N+1 query problem** on lists. Both `JOIN FETCH` and `@EntityGraph` loaded `Employee` and `Department` in **1 single SQL `JOIN` query**, avoiding both `LazyInitializationException` and N+1 queries without forcing blanket `EAGER` loading everywhere.
+
+**Reflection question:**
+_What causes `LazyInitializationException`, and why is prefer-LAZY plus explicit fetch join/`@EntityGraph` preferable to marking everything EAGER?_
+
+Your answer:
+`LazyInitializationException` occurs when application code accesses an uninitialized `LAZY` association proxy after the Hibernate `Session` / JPA `EntityManager` that loaded the parent entity has already closed (for example, outside a `@Transactional` boundary). Preferring `FetchType.LAZY` by default and adding `JOIN FETCH` or `@EntityGraph` only on queries that actually need the association avoids loading huge unnecessary object graphs, prevents Cartesian product explosions on multiple collections, and eliminates N+1 queries on a per-use-case basis.
+
+---
+
+## Task 4 — Cascade + orphanRemoval — Safe vs. Dangerous
+
+**Approach / explanation:**
+For the composition relationship `Department` → `Employee`, I configured `cascade = {CascadeType.PERSIST, CascadeType.MERGE}` with `orphanRemoval = true` so saving a department persists its new employees and calling `dept.removeEmployee(emp)` automatically deletes the orphaned employee row. By contrast, for the shared-reference `Student`–`Enrollment`–`Course` graph, `Student` cascades removal only to its own `Enrollment` rows while `Enrollment.course` and `Course.enrollments` never use `CascadeType.REMOVE` or `CascadeType.ALL`, ensuring deleting a student never deletes a shared `Course`.
+
+**Code / endpoint(s) used (if applicable):**
+```java
+// Safe composition (Department.java)
+@OneToMany(
+        mappedBy = "department",
+        cascade = {CascadeType.PERSIST, CascadeType.MERGE},
+        orphanRemoval = true,
+        fetch = FetchType.LAZY
+)
+private List<Employee> employees = new ArrayList<>();
+
+// Safe shared reference (Enrollment.java & Course.java — NO CascadeType.REMOVE toward Course)
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "course_id", nullable = false)
+private Course course;
+
+// Course.java
+@OneToMany(mappedBy = "course", cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
+private List<Enrollment> enrollments = new ArrayList<>();
+```
+
+**Evidence (screenshot filename, request/response sample, or file reference in this folder):**
+Verified in `Lab9RelationshipsIntegrationTest.task4_safeOrphanRemovalAndSharedCourseSurvival`:
+```text
+[LAB9_TASK4_ORPHAN] opsEmployeesBefore=2 opsEmployeesAfter=1 (Danilo Lim deleted via orphanRemoval)
+[LAB9_TASK4_SHARED] student1Exists=false sharedCourseSurvives=true student2Exists=true
+```
+Removing `Danilo Lim` from `Operations.employees` and saving deleted that row from `employees` (`2 → 1`). Deleting `Student` `Owen Rivera` removed his enrollment while the shared `Course("CS301")` and `Wendy Cruz` survived intact.
+
+**Reflection question:**
+_What is the difference between `CascadeType.REMOVE` and `orphanRemoval = true`, and in which situation is each appropriate or dangerous?_
+
+Your answer:
+`CascadeType.REMOVE` deletes child rows only when the **parent entity itself is deleted** (`entityManager.remove(parent)`). `orphanRemoval = true` deletes a child row whenever it is **disconnected from its parent's collection or reference** (e.g., `dept.removeEmployee(e)` or `user.setProfile(null)`), even while the parent still exists. Both are appropriate only for true parent-owned compositions (like `User`→`UserProfile` or `Student`→`Enrollment`), and both are dangerous on shared or independent entities (like `Course`, `Owner`, or `Treatment`) because deleting or unlinking one parent would accidentally wipe out records still referenced by other entities.
+
+---
+
+## Task 5 — Capstone Milestone 2 — ERD to JPA Entity Model
+
+**Approach / explanation:**
+I translated our **Veterinary Clinic** capstone ERD (continuing from Lab 8's `Pet` entity) into five relational JPA entities: `Owner`, `Pet`, `Veterinarian`, `Appointment`, and `Treatment`, plus corresponding `JpaRepository` interfaces (`OwnerRepository`, `PetRepository`, `VeterinarianRepository`, `AppointmentRepository`, `TreatmentRepository`). Every relationship uses `FetchType.LAZY` by default, explicit owning sides (`@JoinColumn` or `@JoinTable`), and conservative cascade rules (`PERSIST`/`MERGE` for parent-child creation, `MERGE`-only for shared `Treatment` catalog items, and no `CascadeType.REMOVE` on shared records).
+
+### Capstone ERD Diagram
+```text
++---------------+ 1       * +---------------+ 1       * +-------------------+ *       * +---------------+
+|    owners     |---------->|      pet      |---------->|   appointments    |---------->|  treatments   |
+| (Owner)       |  owner_id | (Pet)         |   pet_id  | (Appointment)     | join tbl: | (Treatment)   |
++---------------+           +---------------+           +-------------------+ appt_trts +---------------+
+                                                                  ^
+                                                                  | * (veterinarian_id)
+                                                                  | 1
+                                                        +-------------------+
+                                                        |   veterinarians   |
+                                                        | (Veterinarian)    |
+                                                        +-------------------+
+```
+
+### ERD → JPA Entity Mapping Table
+
+| ERD Table | JPA Entity Class | Key Fields | Relationship & Cardinality | Owning Side & FK / Join Table | Fetch & Cascade Justification |
+|---|---|---|---|---|---|
+| `owners` | `Owner` | `id`, `fullName`, `phone`, `email` | `Owner` 1:N `Pet` | `Pet.owner` (`pet.owner_id`) | `LAZY`; `PERSIST, MERGE` (never delete pets when owner changes) |
+| `pet` | `Pet` | `id`, `microchipNumber`, `name`, `species`, `breed` | `Pet` N:1 `Owner`; `Pet` 1:N `Appointment` | Owns `owner_id`; `Appointment` owns `pet_id` | `LAZY` by default; `PERSIST, MERGE` on appointments |
+| `veterinarians` | `Veterinarian` | `id`, `fullName`, `licenseNumber`, `specialization` | `Veterinarian` 1:N `Appointment` | `Appointment.veterinarian` (`appointments.veterinarian_id`) | `LAZY`; no cascade remove so appointment history stays intact |
+| `appointments` | `Appointment` | `id`, `appointmentDate`, `reason`, `status` | N:1 `Pet`, N:1 `Veterinarian`, N:M `Treatment` | Owns `pet_id`, `veterinarian_id`, and join table `appointment_treatments(appointment_id, treatment_id)` | `LAZY`; `MERGE` only on `treatments` (shared catalog) |
+| `treatments` | `Treatment` | `id`, `code`, `name`, `fee` | N:M `Appointment` (inverse `mappedBy = "treatments"`) | `Appointment.treatments` (`appointment_treatments`) | `LAZY`; no cascade remove (shared clinic service catalog) |
+
+**Code / endpoint(s) used (if applicable):**
+```java
+// Appointment.java (owning side of N:1 Pet, N:1 Veterinarian, and N:M Treatment)
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "pet_id", nullable = false)
+private Pet pet;
+
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "veterinarian_id", nullable = false)
+private Veterinarian veterinarian;
+
+@ManyToMany(cascade = CascadeType.MERGE, fetch = FetchType.LAZY)
+@JoinTable(
+        name = "appointment_treatments",
+        joinColumns = @JoinColumn(name = "appointment_id"),
+        inverseJoinColumns = @JoinColumn(name = "treatment_id")
+)
+private Set<Treatment> treatments = new HashSet<>();
+```
+
+**Evidence (screenshot filename, request/response sample, or file reference in this folder):**
+Verified in `Lab9RelationshipsIntegrationTest.task5_capstoneMilestone2SmokeTest` (`mvnw test` → 16/16 passing):
+```text
+[LAB9_TASK5_CAPSTONE] Appointment id=1 owner=Sofia Navarro pet=Kobe vet=Dr. Miguel Bautista treatments=[CHK-GEN, VAC-RAB]
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+**Reflection question:**
+_For one relationship in your capstone model, state the cardinality, the owning side, where the FK/join table lives, and why you chose that fetch and cascade setting._
+
+Your answer:
+For `Appointment`–`Treatment`, the cardinality is **Many-to-Many (N:M)** because one appointment can include multiple treatments (e.g., rabies vaccine + wellness checkup) and each treatment is applied across many appointments. `Appointment` is the **owning side**, and the join table `appointment_treatments` (columns `appointment_id`, `treatment_id`) is defined via `@JoinTable` on `Appointment.treatments` (with `Treatment.appointments` using `mappedBy = "treatments"`). I chose `FetchType.LAZY` so listing appointments doesn't pull every treatment unnecessarily (using `JOIN FETCH` in `AppointmentRepository.findByIdWithDetails` when full details are needed), and `CascadeType.MERGE` only — deliberately excluding `CascadeType.REMOVE` and `CascadeType.PERSIST` because `Treatment` rows belong to a shared clinic service catalog that must survive if an appointment is canceled or deleted.
+
+---
+
+## Self-Check
+
+- [x] All Week 9 work on the `week9` branch (project at branch root, no `week9/` folder)
+- [x] This file completed and renamed `answers.md`
+- [x] Repository link pasted into Moodle (no files uploaded)
