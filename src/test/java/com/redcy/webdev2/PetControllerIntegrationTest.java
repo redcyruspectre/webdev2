@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.redcy.webdev2.dto.CreatePetRequest;
 import com.redcy.webdev2.model.Pet;
 import com.redcy.webdev2.repository.PetRepository;
 import com.redcy.webdev2.service.PetService;
@@ -134,8 +135,8 @@ class PetControllerIntegrationTest {
     void task4_transactionalBatchRollsBackEntireBatchOnDuplicateMicrochip() {
         long countBefore = petRepository.count();
 
-        Pet firstPet = new Pet("MC-2026-BATCH-DUP", "GhostDog", "Dog", "Husky");
-        Pet secondPet = new Pet("MC-2026-BATCH-DUP", "DuplicateDog", "Dog", "Pug");
+        CreatePetRequest firstPet = new CreatePetRequest("MC-2026-BATCH-DUP", "GhostDog", "Dog", "Husky");
+        CreatePetRequest secondPet = new CreatePetRequest("MC-2026-BATCH-DUP", "DuplicateDog", "Dog", "Pug");
 
         assertThatThrownBy(() -> petService.batchRegister(List.of(firstPet, secondPet)))
                 .isInstanceOf(DataIntegrityViolationException.class);
