@@ -1,26 +1,35 @@
-# WebDev 2 — Lab 9: Capstone Milestone 2 — JPA Relationships & Entity Model (`week9`)
+# WebDev 2 — Lab 10: Capstone Milestone 3 — RESTful CRUD API (`week10`)
 
-Extends the `webdev2` Spring Boot + JPA repository from Week 8 with bidirectional JPA entity relationships, fetch strategy experiments, cascade/orphanRemoval verification, and the full **Veterinary Clinic** Capstone Milestone 2 entity model (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`).
+Extends the `webdev2` Veterinary Clinic Capstone (`week9`) with a clean **DTO-decoupled RESTful CRUD API** (`/api/pets`) covering `GET`, `POST` (`201 Created` + `Location`), `PUT`, selective `PATCH`, idempotent `DELETE`, and `409 Conflict` duplicate-microchip enforcement.
 
 ## How to Run & Verify
 
 ```powershell
-# Run all 16 integration & controller tests (Tasks 1-5 + prior labs)
+# Run all 19 integration & controller tests (Milestone 3 smoke check + DTO audit)
 .\mvnw.cmd test
 
-# Run against local MySQL server on port 3307 (database webdev2_week9)
+# Run against local MySQL server on port 3307 (database webdev2_week10)
 $env:MYSQL_PORT="3307"
 $env:MYSQL_USER="root"
 $env:MYSQL_PASSWORD="your_password"
 .\mvnw.cmd spring-boot:run
 ```
 
-## Summary of Tasks 1–5
+## REST API Contract (`/api/pets`)
 
-- **Task 1 — 1:1 & 1:N Mappings:** Bidirectional `User`–`UserProfile` (`@OneToOne`, `profile_id`) and `Department`–`Employee` (`@OneToMany`/`@ManyToOne`, `department_id`) with bidirectional helpers (`addEmployee`, `removeEmployee`, `setProfile`).
-- **Task 2 — N:M & Association Entity:** Implemented direct `@ManyToMany` `@JoinTable(name = "student_course")` first (commit `fe9fffe`), then refactored to `Enrollment` with `enrollmentDate`, `grade`, and composite unique constraint `uk_student_course(student_id, course_id)`.
-- **Task 3 — Fetch Strategies:** Reproduced `LazyInitializationException` on detached LAZY `Employee.department`, then compared `@Transactional` (2 queries) vs. `JOIN FETCH` & `@EntityGraph` (1 query) in `EmployeeService` and `EmployeeRepository`.
-- **Task 4 — Cascade & `orphanRemoval`:** Proved safe `PERSIST`/`MERGE` + `orphanRemoval = true` on `Department` → `Employee`, and proved shared `Course` survives `Student` deletion when `REMOVE` is not cascaded to `Course`.
-- **Task 5 — Capstone Milestone 2:** Translated the Veterinary Clinic ERD into `Owner`, `Pet`, `Veterinarian`, `Appointment`, and `Treatment` entities + repositories, verified with an end-to-end object-graph smoke test in `Lab9RelationshipsIntegrationTest`.
+| Method | Path | Request DTO | Response DTO | Status Codes |
+|---|---|---|---|---|
+| `GET` | `/api/pets` | — | `List<PetDTO>` | `200 OK` (`[]` when empty) |
+| `GET` | `/api/pets/{id}` | — | `PetDTO` | `200 OK`, `404 Not Found` |
+| `POST` | `/api/pets` | `CreatePetRequest` | `PetDTO` | `201 Created` (+ `Location`), `400`, `409 Conflict` |
+| `PUT` | `/api/pets/{id}` | `UpdatePetRequest` | `PetDTO` | `200 OK`, `404 Not Found`, `400`, `409 Conflict` |
+| `PATCH` | `/api/pets/{id}` | `UpdatePetRequest` | `PetDTO` | `200 OK`, `404 Not Found`, `400`, `409 Conflict` |
+| `DELETE` | `/api/pets/{id}` | — | — | `204 No Content`, `404 Not Found` |
 
-See [answers.md](answers.md) for full code snippets, ERD mapping table, captured SQL/test logs, and reflection answers.
+## DTO Layer (`com.redcy.webdev2.dto`)
+
+- `PetDTO` — Safe API response representation (`id`, `microchipNumber`, `name`, `species`, `breed`)
+- `CreatePetRequest` — Validated input DTO for `POST /api/pets`
+- `UpdatePetRequest` — Input DTO for `PUT` (full replace) and `PATCH` (partial update)
+
+See [answers.md](answers.md) for full code snippets, Milestone 3 smoke-check evidence, `409 Conflict` proof, and reflection answers.
