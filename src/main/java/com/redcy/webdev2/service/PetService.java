@@ -2,8 +2,11 @@ package com.redcy.webdev2.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,11 +16,14 @@ import com.redcy.webdev2.dto.CreatePetRequest;
 import com.redcy.webdev2.dto.PetDTO;
 import com.redcy.webdev2.dto.UpdatePetRequest;
 import com.redcy.webdev2.exception.DuplicateMicrochipException;
+import com.redcy.webdev2.exception.ResourceNotFoundException;
 import com.redcy.webdev2.model.Pet;
 import com.redcy.webdev2.repository.PetRepository;
 
 @Service
 public class PetService {
+
+    public static final int MAX_PAGE_SIZE = 100;
 
     private final PetRepository petRepository;
 
@@ -31,18 +37,39 @@ public class PetService {
                 pet.getMicrochipNumber(),
                 pet.getName(),
                 pet.getSpecies(),
-                pet.getBreed()
+                pet.getBreed(),
+                pet.getAge(),
+                pet.getOwnerEmail()
         );
     }
 
-    public List<PetDTO> findAll() {
-        return petRepository.findAll().stream()
-                .map(this::toDTO)
-                .toList();
+    public Page<PetDTO> findAll(int page, int size, String sort, String direction, String species) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+
+        String sortField = (sort == null || sort.isBlank()) ? "id" : sort.trim();
+        String sortDir = (direction == null || direction.isBlank()) ? "asc" : direction.trim();
+        if (sortField.contains(",")) {
+            String[] parts = sortField.split(",", 2);
+            sortField = parts[0].trim();
+            if (parts.length > 1 && !parts[1].isBlank()) {
+                sortDir = parts[1].trim();
+            }
+        }
+
+        Sort.Direction dir = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(dir, sortField));
+
+        Page<Pet> result = (species != null && !species.isBlank())
+                ? petRepository.findBySpeciesIgnoreCase(species.trim(), pageable)
+                : petRepository.findAll(pageable);
+        return result.map(this::toDTO);
     }
 
-    public Optional<PetDTO> findById(Long id) {
-        return petRepository.findById(id).map(this::toDTO);
+    public PetDTO findById(Long id) {
+        Pet pet = petRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
+        return toDTO(pet);
     }
 
     @Transactional
@@ -50,49 +77,43 @@ public class PetService {
         String microchip = requireNonBlank(request.getMicrochipNumber(), "Microchip number is required.");
         String name = requireNonBlank(request.getName(), "Pet name is required.");
         String species = requireNonBlank(request.getSpecies(), "Pet species is required.");
-        String breed = trimOrNull(request.getBreed());
 
         if (petRepository.existsByMicrochipNumber(microchip)) {
             throw new DuplicateMicrochipException(microchip);
         }
 
-        Pet entity = new Pet(microchip, name, species, breed);
-        Pet saved = petRepository.save(entity);
-        return toDTO(saved);
+        Pet entity = new Pet(microchip, name, species, trimOrNull(request.getBreed()));
+        entity.setAge(request.getAge());
+        entity.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
+        return toDTO(petRepository.save(entity));
     }
 
     @Transactional
-    public Optional<PetDTO> update(Long id, UpdatePetRequest request) {
+    public PetDTO update(Long id, UpdatePetRequest request) {
         String microchip = requireNonBlank(request.getMicrochipNumber(), "Microchip number is required for PUT.");
         String name = requireNonBlank(request.getName(), "Pet name is required for PUT.");
         String species = requireNonBlank(request.getSpecies(), "Pet species is required for PUT.");
-        String breed = trimOrNull(request.getBreed());
 
-        Optional<Pet> existingOpt = petRepository.findById(id);
-        if (existingOpt.isEmpty()) {
-            return Optional.empty();
-        }
+        Pet existing = petRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
 
         if (petRepository.existsByMicrochipNumberAndIdNot(microchip, id)) {
             throw new DuplicateMicrochipException(microchip);
         }
 
-        Pet existing = existingOpt.get();
         existing.setMicrochipNumber(microchip);
         existing.setName(name);
         existing.setSpecies(species);
-        existing.setBreed(breed);
-        return Optional.of(toDTO(petRepository.save(existing)));
+        existing.setBreed(trimOrNull(request.getBreed()));
+        existing.setAge(request.getAge());
+        existing.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
+        return toDTO(petRepository.save(existing));
     }
 
     @Transactional
-    public Optional<PetDTO> patch(Long id, UpdatePetRequest request) {
-        Optional<Pet> existingOpt = petRepository.findById(id);
-        if (existingOpt.isEmpty()) {
-            return Optional.empty();
-        }
-
-        Pet existing = existingOpt.get();
+    public PetDTO patch(Long id, UpdatePetRequest request) {
+        Pet existing = petRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
 
         if (request.getMicrochipNumber() != null) {
             String microchip = requireNonBlank(request.getMicrochipNumber(), "Microchip number cannot be blank.");
@@ -110,17 +131,22 @@ public class PetService {
         if (request.getBreed() != null) {
             existing.setBreed(trimOrNull(request.getBreed()));
         }
+        if (request.getAge() != null) {
+            existing.setAge(request.getAge());
+        }
+        if (request.getOwnerEmail() != null) {
+            existing.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
+        }
 
-        return Optional.of(toDTO(petRepository.save(existing)));
+        return toDTO(petRepository.save(existing));
     }
 
     @Transactional
-    public boolean delete(Long id) {
+    public void delete(Long id) {
         if (!petRepository.existsById(id)) {
-            return false;
+            throw new ResourceNotFoundException("Pet", id);
         }
         petRepository.deleteById(id);
-        return true;
     }
 
     public List<PetDTO> getPetsBySpecies(String species) {
@@ -149,6 +175,8 @@ public class PetService {
                     requireNonBlank(req.getSpecies(), "Pet species is required."),
                     trimOrNull(req.getBreed())
             );
+            entity.setAge(req.getAge());
+            entity.setOwnerEmail(trimOrNull(req.getOwnerEmail()));
             saved.add(toDTO(petRepository.saveAndFlush(entity)));
         }
         return saved;

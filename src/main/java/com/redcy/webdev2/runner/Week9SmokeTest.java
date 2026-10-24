@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import com.redcy.webdev2.model.Appointment;
@@ -19,6 +20,7 @@ import com.redcy.webdev2.repository.TreatmentRepository;
 import com.redcy.webdev2.repository.VeterinarianRepository;
 
 @Component
+@Order(2)
 public class Week9SmokeTest implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(Week9SmokeTest.class);

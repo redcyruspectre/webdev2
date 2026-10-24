@@ -2,14 +2,11 @@ package com.redcy.webdev2.controller;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
 
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +21,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import com.redcy.webdev2.dto.CreatePetRequest;
 import com.redcy.webdev2.dto.PetDTO;
 import com.redcy.webdev2.dto.UpdatePetRequest;
-import com.redcy.webdev2.exception.DuplicateMicrochipException;
 import com.redcy.webdev2.service.PetService;
 
 import jakarta.validation.Valid;
@@ -40,15 +36,18 @@ public class PetController {
     }
 
     @GetMapping
-    public ResponseEntity<List<PetDTO>> getAll() {
-        return ResponseEntity.ok(petService.findAll());
+    public ResponseEntity<Page<PetDTO>> getAll(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size,
+            @RequestParam(name = "sort", defaultValue = "id") String sort,
+            @RequestParam(name = "direction", defaultValue = "asc") String direction,
+            @RequestParam(name = "species", required = false) String species) {
+        return ResponseEntity.ok(petService.findAll(page, size, sort, direction, species));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<PetDTO> getById(@PathVariable("id") Long id) {
-        return petService.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        return ResponseEntity.ok(petService.findById(id));
     }
 
     @PostMapping
@@ -62,24 +61,22 @@ public class PetController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<PetDTO> update(@PathVariable("id") Long id, @RequestBody UpdatePetRequest request) {
-        return petService.update(id, request)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<PetDTO> update(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody UpdatePetRequest request) {
+        return ResponseEntity.ok(petService.update(id, request));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<PetDTO> patch(@PathVariable("id") Long id, @RequestBody UpdatePetRequest request) {
-        return petService.patch(id, request)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<PetDTO> patch(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody UpdatePetRequest request) {
+        return ResponseEntity.ok(petService.patch(id, request));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
-        if (!petService.delete(id)) {
-            return ResponseEntity.notFound().build();
-        }
+        petService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -99,33 +96,8 @@ public class PetController {
     }
 
     @PostMapping("/batch")
-    public ResponseEntity<List<PetDTO>> batchRegister(@RequestBody List<CreatePetRequest> requests) {
+    public ResponseEntity<List<PetDTO>> batchRegister(@Valid @RequestBody List<CreatePetRequest> requests) {
         List<PetDTO> saved = petService.batchRegister(requests);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
-    }
-
-    @ExceptionHandler(DuplicateMicrochipException.class)
-    public ResponseEntity<Map<String, String>> handleDuplicateMicrochip(DuplicateMicrochipException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("message", ex.getMessage()));
-    }
-
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of(
-                        "message", "Data integrity violation (transaction rolled back)",
-                        "detail", ex.getMostSpecificCause().getMessage()
-                ));
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationError(MethodArgumentNotValidException ex) {
-        String message = ex.getBindingResult().getFieldErrors().stream()
-                .findFirst()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .orElse("Invalid request payload.");
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("message", message));
     }
 }
