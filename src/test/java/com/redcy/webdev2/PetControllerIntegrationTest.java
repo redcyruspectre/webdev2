@@ -70,10 +70,10 @@ class PetControllerIntegrationTest {
                 .filter(p -> "MC-2026-CRUD-1".equals(p.getMicrochipNumber()))
                 .findFirst().orElseThrow().getId();
 
-        // 2. GET /api/pets -> 200 OK
+        // 2. GET /api/pets -> 200 OK (paginated Page<PetDTO>)
         MvcResult listRes = mockMvc.perform(get("/api/pets"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").isNumber())
+                .andExpect(jsonPath("$.content.length()").isNumber())
                 .andReturn();
         System.out.println("[TASK2_GET_ALL_200] " + listRes.getResponse().getContentAsString());
 

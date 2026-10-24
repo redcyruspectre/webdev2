@@ -1,0 +1,268 @@
+{
+  "info": {
+    "name": "Week11 - Redcy API",
+    "description": "Postman v2.1 test collection for Lab 11 (Capstone Milestone 3 — Veterinary Clinic Pet REST API)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "petId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. List Pets (Paginated & Sorted)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets?page=0&size=5&sort=name,asc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('Has Page metadata', () => { pm.expect(body).to.have.property('content'); pm.expect(body).to.have.property('totalElements'); pm.expect(body).to.have.property('totalPages'); pm.expect(body.size).to.eql(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Filter Pets by Species",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets?species=Dog"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('All items are Dog', () => body.content.forEach(p => pm.expect(p.species.toLowerCase()).to.eql('dog')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Pagination Max Size Cap (size=999 -> 100)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets?size=999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Page size capped at 100', () => pm.expect(pm.response.json().size).to.eql(100));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Create Pet (Happy Path 201 + Location)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"microchipNumber\": \"MC-2026-PM-01\",\n  \"name\": \"Biscuit\",\n  \"species\": \"Dog\",\n  \"breed\": \"Corgi\",\n  \"age\": 3,\n  \"ownerEmail\": \"redcy.owner@example.com\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pets"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Has Location header', () => pm.response.to.have.header('Location'));",
+              "pm.collectionVariables.set('petId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Get Pet by ID (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets/{{petId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Matches created pet', () => pm.expect(pm.response.json().name).to.eql('Biscuit'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Update Pet via PUT (200 OK)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"microchipNumber\": \"MC-2026-PM-01\",\n  \"name\": \"Biscuit Prime\",\n  \"species\": \"Dog\",\n  \"breed\": \"Pembroke Welsh Corgi\",\n  \"age\": 4,\n  \"ownerEmail\": \"redcy.owner@example.com\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pets/{{petId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Name updated', () => pm.expect(pm.response.json().name).to.eql('Biscuit Prime'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Partial Update via PATCH (200 OK)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"breed\": \"Cardigan Welsh Corgi\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pets/{{petId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const b = pm.response.json();",
+              "pm.test('Only breed changed', () => { pm.expect(b.breed).to.eql('Cardigan Welsh Corgi'); pm.expect(b.name).to.eql('Biscuit Prime'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Validation Error on POST (400 Bad Request)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"microchipNumber\": \"\",\n  \"name\": \"A\",\n  \"species\": \"\",\n  \"age\": -3,\n  \"ownerEmail\": \"not-an-email\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pets"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test('Has ErrorResponse with errors array', () => { pm.expect(body.status).to.eql(400); pm.expect(body.errors).to.be.an('array').that.is.not.empty; });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Duplicate Microchip Conflict (409 Conflict)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"microchipNumber\": \"MC-2026-PM-01\",\n  \"name\": \"Duplicate\",\n  \"species\": \"Dog\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pets"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Status field is 409', () => pm.expect(pm.response.json().status).to.eql(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Not Found Pet (404 Not Found)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets/99999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Consistent ErrorResponse', () => { const b = pm.response.json(); pm.expect(b.status).to.eql(404); pm.expect(b.message).to.include('99999'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. CORS Preflight Check (OPTIONS 200)",
+      "request": {
+        "method": "OPTIONS",
+        "header": [
+          { "key": "Origin", "value": "http://localhost:3000" },
+          { "key": "Access-Control-Request-Method", "value": "POST" }
+        ],
+        "url": "{{baseUrl}}/api/pets"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('CORS Allow-Origin matches localhost:3000', () => pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('http://localhost:3000'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Delete Pet (204 No Content)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/pets/{{petId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -37,9 +37,9 @@ class Lab10RestApiIntegrationTest {
     void task2_getAllAndGetByIdAndNotFound() throws Exception {
         MvcResult allRes = mockMvc.perform(get("/api/pets"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").isNumber())
-                .andExpect(jsonPath("$[0].owner").doesNotExist())
-                .andExpect(jsonPath("$[0].appointments").doesNotExist())
+                .andExpect(jsonPath("$.content[0].id").isNumber())
+                .andExpect(jsonPath("$.content[0].owner").doesNotExist())
+                .andExpect(jsonPath("$.content[0].appointments").doesNotExist())
                 .andReturn();
         System.out.println("[LAB10_GET_ALL_200] " + allRes.getResponse().getContentAsString());
 
