@@ -1,11 +1,28 @@
 package com.redcy.webdev2.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+
 public class UpdatePetRequest {
 
+    @Size(min = 3, max = 50, message = "Microchip number must be between 3 and 50 characters.")
     private String microchipNumber;
+
+    @Size(min = 2, max = 100, message = "Pet name must be between 2 and 100 characters.")
     private String name;
+
+    @Size(max = 50, message = "Pet species must not exceed 50 characters.")
     private String species;
+
+    @Size(max = 100, message = "Pet breed must not exceed 100 characters.")
     private String breed;
+
+    @Min(value = 0, message = "Age must be 0 or greater.")
+    private Integer age;
+
+    @Email(message = "Owner email must be a valid email address.")
+    private String ownerEmail;
 
     public UpdatePetRequest() {
     }
@@ -47,5 +64,21 @@ public class UpdatePetRequest {
 
     public void setBreed(String breed) {
         this.breed = breed;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
     }
 }

@@ -7,16 +7,24 @@ public class PetDTO {
     private String name;
     private String species;
     private String breed;
+    private Integer age;
+    private String ownerEmail;
 
     public PetDTO() {
     }
 
     public PetDTO(Long id, String microchipNumber, String name, String species, String breed) {
+        this(id, microchipNumber, name, species, breed, null, null);
+    }
+
+    public PetDTO(Long id, String microchipNumber, String name, String species, String breed, Integer age, String ownerEmail) {
         this.id = id;
         this.microchipNumber = microchipNumber;
         this.name = name;
         this.species = species;
         this.breed = breed;
+        this.age = age;
+        this.ownerEmail = ownerEmail;
     }
 
     public Long getId() {
@@ -57,5 +65,21 @@ public class PetDTO {
 
     public void setBreed(String breed) {
         this.breed = breed;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
     }
 }

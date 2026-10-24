@@ -36,6 +36,11 @@ public class Pet {
 
     private String breed;
 
+    private Integer age;
+
+    @Column(name = "owner_email")
+    private String ownerEmail;
+
     // N:1 owning side to Owner (nullable so standalone /api/pets registrations remain valid)
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
@@ -95,6 +100,22 @@ public class Pet {
 
     public void setBreed(String breed) {
         this.breed = breed;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getOwnerEmail() {
+        return ownerEmail;
+    }
+
+    public void setOwnerEmail(String ownerEmail) {
+        this.ownerEmail = ownerEmail;
     }
 
     public Owner getOwner() {
