@@ -9,15 +9,22 @@ public class PetDTO {
     private String breed;
     private Integer age;
     private String ownerEmail;
+    private Long ownerId;
+    private String ownerName;
 
     public PetDTO() {
     }
 
     public PetDTO(Long id, String microchipNumber, String name, String species, String breed) {
-        this(id, microchipNumber, name, species, breed, null, null);
+        this(id, microchipNumber, name, species, breed, null, null, null, null);
     }
 
     public PetDTO(Long id, String microchipNumber, String name, String species, String breed, Integer age, String ownerEmail) {
+        this(id, microchipNumber, name, species, breed, age, ownerEmail, null, null);
+    }
+
+    public PetDTO(Long id, String microchipNumber, String name, String species, String breed,
+                  Integer age, String ownerEmail, Long ownerId, String ownerName) {
         this.id = id;
         this.microchipNumber = microchipNumber;
         this.name = name;
@@ -25,6 +32,8 @@ public class PetDTO {
         this.breed = breed;
         this.age = age;
         this.ownerEmail = ownerEmail;
+        this.ownerId = ownerId;
+        this.ownerName = ownerName;
     }
 
     public Long getId() {
@@ -81,5 +90,21 @@ public class PetDTO {
 
     public void setOwnerEmail(String ownerEmail) {
         this.ownerEmail = ownerEmail;
+    }
+
+    public Long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
+    }
+
+    public String getOwnerName() {
+        return ownerName;
+    }
+
+    public void setOwnerName(String ownerName) {
+        this.ownerName = ownerName;
     }
 }

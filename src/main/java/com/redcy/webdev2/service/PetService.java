@@ -32,6 +32,8 @@ public class PetService {
     }
 
     public PetDTO toDTO(Pet pet) {
+        Long ownerId = pet.getOwner() != null ? pet.getOwner().getId() : null;
+        String ownerName = pet.getOwner() != null ? pet.getOwner().getFullName() : null;
         return new PetDTO(
                 pet.getId(),
                 pet.getMicrochipNumber(),
@@ -39,10 +41,13 @@ public class PetService {
                 pet.getSpecies(),
                 pet.getBreed(),
                 pet.getAge(),
-                pet.getOwnerEmail()
+                pet.getOwnerEmail(),
+                ownerId,
+                ownerName
         );
     }
 
+    @Transactional(readOnly = true)
     public Page<PetDTO> findAll(int page, int size, String sort, String direction, String species) {
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
@@ -66,6 +71,7 @@ public class PetService {
         return result.map(this::toDTO);
     }
 
+    @Transactional(readOnly = true)
     public PetDTO findById(Long id) {
         Pet pet = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
@@ -149,12 +155,14 @@ public class PetService {
         petRepository.deleteById(id);
     }
 
+    @Transactional(readOnly = true)
     public List<PetDTO> getPetsBySpecies(String species) {
         return petRepository.findBySpeciesIgnoreCase(species).stream()
                 .map(this::toDTO)
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public List<PetDTO> searchPetsByName(String keyword) {
         return petRepository.findByNameContainingIgnoreCase(keyword).stream()
                 .map(this::toDTO)

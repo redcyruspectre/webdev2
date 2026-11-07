@@ -26,11 +26,6 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    @GetMapping("/")
-    public String home() {
-        return "redirect:/tasks";
-    }
-
     @GetMapping("/tasks")
     public String listTasks(Model model) {
         model.addAttribute("tasks", taskService.findAll());
