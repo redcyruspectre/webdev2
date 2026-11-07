@@ -1,24 +1,32 @@
-# WebDev 2 — Lab 11: Capstone Milestone 3 — Complete Core REST API (`week11`)
+# WebDev 2 — Week 13 (F1): Connected Vanilla JS Frontend (`week13`)
 
-Hardens the Veterinary Clinic **Pet REST API** (`/api/pets`) with Jakarta Bean Validation (`@NotBlank`, `@Size`, `@Min`, `@Email`), centralized `@RestControllerAdvice` error handling (`GlobalExceptionHandler` + `ErrorResponse`), CORS configuration (`WebConfig` for `http://localhost:3000`), paginated & species-filtered listing (`Page<PetDTO>`, max size `100`), full [API.md](API.md) documentation, and a runnable Postman collection ([api_tests.json](api_tests.json)).
+Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`) from `week11` by connecting a framework-free **vanilla HTML/CSS/JavaScript** read frontend to the hardened Spring Boot REST API and MySQL database.
 
 ## How to Run & Verify
 
 ```powershell
-# Run all 23 integration & unit tests (Tasks 1-5 + prior labs)
-.\mvnw.cmd test
+# 1. Run all 28 automated tests (unit, JPA, REST API, CORS, static frontend)
+.\mvnw.cmd clean test
 
-# Run against local MySQL server on port 3307 (database webdev2_week11)
-$env:MYSQL_PORT="3307"
-$env:MYSQL_USER="root"
-$env:MYSQL_PASSWORD="your_password"
+# 2. Run against local MySQL server (database: webdev2_vetclinic; see application.properties.example)
+$env:MYSQL_PORT = "3307"
+$env:MYSQL_DB = "webdev2_vetclinic"
+$env:MYSQL_USER = "root"
+$env:MYSQL_PASSWORD = "<your-mysql-password>"
 .\mvnw.cmd spring-boot:run
+
+# Optional offline verification using H2 (MySQL compatibility mode)
+.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-## Key Deliverables
+Open **`http://localhost:8080/`** in your browser to use the connected vanilla JS read interface.
 
-- **Validation (Task 1):** `@NotBlank`, `@Size`, `@Min`, `@Email` in `CreatePetRequest` / `UpdatePetRequest`, `@Valid` on all `@RequestBody` handlers in `PetController`.
-- **Error Handling (Task 2):** `GlobalExceptionHandler`, `ErrorResponse`, and `ResourceNotFoundException` producing uniform `{ status, message, timestamp, errors }` responses for `400`, `404`, `409`, and `500`.
-- **CORS (Task 3):** `WebConfig` allowing `http://localhost:3000` on `/api/**` with credentials and `OPTIONS` preflight support.
-- **Pagination & Filtering (Task 4):** `GET /api/pets?page=0&size=20&sort=id&direction=asc&species=...` returning `Page<PetDTO>` with size capped at `100`.
-- **Documentation & Tests (Task 5):** [API.md](API.md), [api_tests.json](api_tests.json) (`Week11 - Redcy API`), and [answers.md](answers.md).
+## Week 13 (F1) Deliverables
+
+- **Vanilla JS Read Frontend:** `src/main/resources/static/` (`index.html`, `css/app.css`, `js/api.js`, `js/app.js`) — paginated/filtered Pets table (`Page.content`), Pet Detail Inspector with `404` error handling, explicit loading/empty/error states, Related Owners table, and safe `textContent`-only DOM rendering.
+- **Backend & Database Alignment:** `OwnerController` (`GET /api/owners`, `GET /api/owners/{id}`), `PetDTO` with `ownerId`/`ownerName`, `spring.jpa.open-in-view=false`, `@Transactional(readOnly = true)` reads, and CORS allow-list (`http://localhost:3000`, `http://localhost:5500`, `http://127.0.0.1:5500`).
+- **Weekly Written Evidence:**
+  - [docs/week13/lecture.md](docs/week13/lecture.md) — Baseline audit, architecture diagram, endpoint contract, CORS/DTO analysis, diagnosis log, and UI/API/SQL cross-check.
+  - [docs/week13/checkpoint.md](docs/week13/checkpoint.md) — Requirements traceability matrix (`REQ-1`–`REQ-7`), environment versions, run commands, verification summary, and known limitations.
+  - [docs/week13/evidence/](docs/week13/evidence/) — Rendered browser screenshots, raw HTTP/CORS responses, and SQL verification script.
+- **API Reference & Config Template:** [API.md](API.md), [src/main/resources/application.properties.example](src/main/resources/application.properties.example), and [answers.md](answers.md).

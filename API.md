@@ -2,7 +2,7 @@
 
 **Base URL:** `http://localhost:8080`  
 **Content-Type:** `application/json`  
-**CORS:** Allowed origin `http://localhost:3000` on `/api/**` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, credentials enabled).
+**CORS:** Allowed origins `http://localhost:3000`, `http://localhost:5500`, and `http://127.0.0.1:5500` on `/api/**` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, credentials enabled).
 
 ---
 
@@ -46,8 +46,10 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
         "name": "Bantay",
         "species": "Dog",
         "breed": "Aspin",
-        "age": null,
-        "ownerEmail": null
+        "age": 4,
+        "ownerEmail": "maria.santos@example.com",
+        "ownerId": 1,
+        "ownerName": "Maria Santos"
       }
     ],
     "totalElements": 5,
@@ -153,3 +155,19 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
 - `GET /api/pets/search?keyword={keyword}` — Returns `200 OK` with `List<PetDTO>` whose name contains `keyword`.
 - `GET /api/pets/species-list` — Returns `200 OK` with `List<String>` of distinct species in the database.
 - `POST /api/pets/batch` — Atomically registers a JSON array of `CreatePetRequest` inside `@Transactional` (`201 Created` or `409 Conflict` with full rollback).
+
+### 8. Related Resource — Registered Owners (Added in Week 13 / F1)
+- **List Owners:** `GET /api/owners` — Returns `200 OK` with `List<OwnerDTO>` (`id`, `fullName`, `phone`, `email`, `petCount`). Never exposes nested `Pet` JPA entities.
+- **Get Owner by ID:** `GET /api/owners/{id}` — Returns `200 OK` with `OwnerDTO`, or `404 Not Found` (`ErrorResponse`) if the owner does not exist.
+- **Example Response (`GET /api/owners`, `200 OK`):**
+  ```json
+  [
+    {
+      "id": 1,
+      "fullName": "Maria Santos",
+      "phone": "0917-555-0101",
+      "email": "maria.santos@example.com",
+      "petCount": 2
+    }
+  ]
+  ```

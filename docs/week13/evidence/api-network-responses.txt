@@ -1,0 +1,89 @@
+﻿=== 1. GET /api/pets?page=0&size=5&sort=id&direction=asc ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+{"content":[{"age":4,"breed":"Aspin","id":1,"microchipNumber":"MC-2026-001","name":"Bantay","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"},{"age":2,"breed":"Siamese","id":2,"microchipNumber":"MC-2026-002","name":"Muning","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Cat"},{"age":5,"breed":"Golden Retriever","id":3,"microchipNumber":"MC-2026-003","name":"Bruno","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Dog"},{"age":3,"breed":"Persian","id":4,"microchipNumber":"MC-2026-004","name":"Luna","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Cat"},{"age":1,"breed":"Cockatiel","id":5,"microchipNumber":"MC-2026-005","name":"Kiwi","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Bird"}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":5,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":5,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+
+=== 2. GET /api/pets/1 (Detail 200 OK) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+{"age":4,"breed":"Aspin","id":1,"microchipNumber":"MC-2026-001","name":"Bantay","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"}
+
+=== 3. GET /api/pets?page=0&size=5&species=Reptile (Empty Page 200 OK) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+{"content":[],"empty":true,"first":true,"last":true,"number":0,"numberOfElements":0,"pageable":{"offset":0,"pageNumber":0,"pageSize":5,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":5,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":0,"totalPages":0}
+
+=== 4. GET /api/pets/99999 (Not Found 404 ErrorResponse) ===
+HTTP/1.1 404 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+{"status":404,"message":"Pet not found with id: 99999","timestamp":"2026-12-14T17:53:21.7077235","errors":null}
+
+=== 5. GET /api/owners (Related Resource 200 OK) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+[{"id":1,"fullName":"Maria Santos","phone":"0917-555-0101","email":"maria.santos@example.com","petCount":2},{"id":2,"fullName":"Carlos Mendoza","phone":"0918-555-0102","email":"carlos.mendoza@example.com","petCount":1},{"id":3,"fullName":"Anna Reyes","phone":"0919-555-0103","email":"anna.reyes@example.com","petCount":2}]
+
+=== 6. GET /api/owners/1 (Owner Detail 200 OK) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+{"id":1,"fullName":"Maria Santos","phone":"0917-555-0101","email":"maria.santos@example.com","petCount":2}
+
+=== 7. OPTIONS /api/pets (CORS Preflight from allowed Origin http://localhost:5500) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Access-Control-Allow-Origin: http://localhost:5500
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+Access-Control-Allow-Credentials: true
+Access-Control-Max-Age: 1800
+Allow: GET, HEAD, PATCH, POST, PUT, DELETE, OPTIONS
+Content-Length: 0
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+
+=== 8. OPTIONS /api/pets (CORS Preflight from untrusted Origin http://untrusted.example) ===
+HTTP/1.1 403 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 09:53:21 GMT
+
+Invalid CORS request
