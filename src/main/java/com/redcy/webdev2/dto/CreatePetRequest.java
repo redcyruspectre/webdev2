@@ -28,6 +28,8 @@ public class CreatePetRequest {
     @Email(message = "Owner email must be a valid email address.")
     private String ownerEmail;
 
+    private Long ownerId;
+
     public CreatePetRequest() {
     }
 
@@ -93,5 +95,13 @@ public class CreatePetRequest {
 
     public void setOwnerEmail(String ownerEmail) {
         this.ownerEmail = ownerEmail;
+    }
+
+    public Long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
     }
 }

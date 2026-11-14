@@ -1,5 +1,6 @@
 package com.redcy.webdev2.model;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -16,9 +17,16 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "appointments")
+@Table(
+        name = "appointments",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_vet_appointment_slot",
+                columnNames = {"veterinarian_id", "appointment_date"}
+        )
+)
 public class Appointment {
 
     @Id
@@ -33,6 +41,9 @@ public class Appointment {
 
     @Column(nullable = false, length = 30)
     private String status = "SCHEDULED";
+
+    @Column(name = "consultation_fee", nullable = false, precision = 10, scale = 2)
+    private BigDecimal consultationFee = new BigDecimal("500.00");
 
     // N:1 owning side — FK pet_id lives in appointments; LAZY avoids loading Pet unless requested
     @ManyToOne(fetch = FetchType.LAZY)
@@ -57,11 +68,20 @@ public class Appointment {
     }
 
     public Appointment(LocalDateTime appointmentDate, String reason, String status, Pet pet, Veterinarian veterinarian) {
+        this(appointmentDate, reason, status, pet, veterinarian,
+                veterinarian != null && veterinarian.getConsultationFee() != null
+                        ? veterinarian.getConsultationFee()
+                        : new BigDecimal("500.00"));
+    }
+
+    public Appointment(LocalDateTime appointmentDate, String reason, String status,
+                       Pet pet, Veterinarian veterinarian, BigDecimal consultationFee) {
         this.appointmentDate = appointmentDate;
         this.reason = reason;
         this.status = status;
         this.pet = pet;
         this.veterinarian = veterinarian;
+        this.consultationFee = consultationFee;
     }
 
     public void addTreatment(Treatment treatment) {
@@ -99,6 +119,14 @@ public class Appointment {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public BigDecimal getConsultationFee() {
+        return consultationFee;
+    }
+
+    public void setConsultationFee(BigDecimal consultationFee) {
+        this.consultationFee = consultationFee;
     }
 
     public Pet getPet() {

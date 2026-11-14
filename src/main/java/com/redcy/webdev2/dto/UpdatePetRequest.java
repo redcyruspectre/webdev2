@@ -24,6 +24,8 @@ public class UpdatePetRequest {
     @Email(message = "Owner email must be a valid email address.")
     private String ownerEmail;
 
+    private Long ownerId;
+
     public UpdatePetRequest() {
     }
 
@@ -80,5 +82,13 @@ public class UpdatePetRequest {
 
     public void setOwnerEmail(String ownerEmail) {
         this.ownerEmail = ownerEmail;
+    }
+
+    public Long getOwnerId() {
+        return ownerId;
+    }
+
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
     }
 }

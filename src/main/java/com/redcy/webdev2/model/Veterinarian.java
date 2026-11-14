@@ -1,5 +1,6 @@
 package com.redcy.webdev2.model;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "veterinarians")
@@ -29,6 +31,15 @@ public class Veterinarian {
     @Column(nullable = false)
     private String specialization;
 
+    @Column(name = "remaining_slots", nullable = false)
+    private Integer remainingSlots = 5;
+
+    @Column(name = "consultation_fee", nullable = false, precision = 10, scale = 2)
+    private BigDecimal consultationFee = new BigDecimal("500.00");
+
+    @Version
+    private Long version;
+
     // 1:N inverse side — LAZY and no REMOVE cascade so appointments remain intact
     @OneToMany(mappedBy = "veterinarian", fetch = FetchType.LAZY)
     private List<Appointment> appointments = new ArrayList<>();
@@ -37,9 +48,16 @@ public class Veterinarian {
     }
 
     public Veterinarian(String fullName, String licenseNumber, String specialization) {
+        this(fullName, licenseNumber, specialization, 5, new BigDecimal("500.00"));
+    }
+
+    public Veterinarian(String fullName, String licenseNumber, String specialization,
+                        Integer remainingSlots, BigDecimal consultationFee) {
         this.fullName = fullName;
         this.licenseNumber = licenseNumber;
         this.specialization = specialization;
+        this.remainingSlots = remainingSlots;
+        this.consultationFee = consultationFee;
     }
 
     public Long getId() {
@@ -72,6 +90,30 @@ public class Veterinarian {
 
     public void setSpecialization(String specialization) {
         this.specialization = specialization;
+    }
+
+    public Integer getRemainingSlots() {
+        return remainingSlots;
+    }
+
+    public void setRemainingSlots(Integer remainingSlots) {
+        this.remainingSlots = remainingSlots;
+    }
+
+    public BigDecimal getConsultationFee() {
+        return consultationFee;
+    }
+
+    public void setConsultationFee(BigDecimal consultationFee) {
+        this.consultationFee = consultationFee;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public List<Appointment> getAppointments() {

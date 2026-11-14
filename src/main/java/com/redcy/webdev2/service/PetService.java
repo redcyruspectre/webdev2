@@ -15,9 +15,13 @@ import org.springframework.web.server.ResponseStatusException;
 import com.redcy.webdev2.dto.CreatePetRequest;
 import com.redcy.webdev2.dto.PetDTO;
 import com.redcy.webdev2.dto.UpdatePetRequest;
+import com.redcy.webdev2.exception.ConflictException;
 import com.redcy.webdev2.exception.DuplicateMicrochipException;
 import com.redcy.webdev2.exception.ResourceNotFoundException;
+import com.redcy.webdev2.model.Owner;
 import com.redcy.webdev2.model.Pet;
+import com.redcy.webdev2.repository.AppointmentRepository;
+import com.redcy.webdev2.repository.OwnerRepository;
 import com.redcy.webdev2.repository.PetRepository;
 
 @Service
@@ -26,9 +30,15 @@ public class PetService {
     public static final int MAX_PAGE_SIZE = 100;
 
     private final PetRepository petRepository;
+    private final OwnerRepository ownerRepository;
+    private final AppointmentRepository appointmentRepository;
 
-    public PetService(PetRepository petRepository) {
+    public PetService(PetRepository petRepository,
+                      OwnerRepository ownerRepository,
+                      AppointmentRepository appointmentRepository) {
         this.petRepository = petRepository;
+        this.ownerRepository = ownerRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     public PetDTO toDTO(Pet pet) {
@@ -90,7 +100,16 @@ public class PetService {
 
         Pet entity = new Pet(microchip, name, species, trimOrNull(request.getBreed()));
         entity.setAge(request.getAge());
-        entity.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
+
+        Owner owner = resolveOwnerIfProvided(request.getOwnerId());
+        entity.setOwner(owner);
+
+        String email = trimOrNull(request.getOwnerEmail());
+        if ((email == null || email.isBlank()) && owner != null) {
+            email = owner.getEmail();
+        }
+        entity.setOwnerEmail(email);
+
         return toDTO(petRepository.save(entity));
     }
 
@@ -107,12 +126,20 @@ public class PetService {
             throw new DuplicateMicrochipException(microchip);
         }
 
+        Owner owner = resolveOwnerIfProvided(request.getOwnerId());
         existing.setMicrochipNumber(microchip);
         existing.setName(name);
         existing.setSpecies(species);
         existing.setBreed(trimOrNull(request.getBreed()));
         existing.setAge(request.getAge());
-        existing.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
+        existing.setOwner(owner);
+
+        String email = trimOrNull(request.getOwnerEmail());
+        if ((email == null || email.isBlank()) && owner != null) {
+            email = owner.getEmail();
+        }
+        existing.setOwnerEmail(email);
+
         return toDTO(petRepository.save(existing));
     }
 
@@ -140,6 +167,13 @@ public class PetService {
         if (request.getAge() != null) {
             existing.setAge(request.getAge());
         }
+        if (request.getOwnerId() != null) {
+            Owner owner = resolveOwnerIfProvided(request.getOwnerId());
+            existing.setOwner(owner);
+            if (request.getOwnerEmail() == null && owner != null) {
+                existing.setOwnerEmail(owner.getEmail());
+            }
+        }
         if (request.getOwnerEmail() != null) {
             existing.setOwnerEmail(trimOrNull(request.getOwnerEmail()));
         }
@@ -149,10 +183,17 @@ public class PetService {
 
     @Transactional
     public void delete(Long id) {
-        if (!petRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Pet", id);
+        Pet existing = petRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
+
+        long scheduledCount = appointmentRepository.countByPetId(id);
+        if (scheduledCount > 0) {
+            throw new ConflictException(
+                    "Cannot delete pet '" + existing.getName() + "' (#" + id + ") because it has "
+                            + scheduledCount + " scheduled appointment(s).");
         }
-        petRepository.deleteById(id);
+
+        petRepository.delete(existing);
     }
 
     @Transactional(readOnly = true)
@@ -184,10 +225,20 @@ public class PetService {
                     trimOrNull(req.getBreed())
             );
             entity.setAge(req.getAge());
+            Owner owner = resolveOwnerIfProvided(req.getOwnerId());
+            entity.setOwner(owner);
             entity.setOwnerEmail(trimOrNull(req.getOwnerEmail()));
             saved.add(toDTO(petRepository.saveAndFlush(entity)));
         }
         return saved;
+    }
+
+    private Owner resolveOwnerIfProvided(Long ownerId) {
+        if (ownerId == null) {
+            return null;
+        }
+        return ownerRepository.findById(ownerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Owner", ownerId));
     }
 
     private String requireNonBlank(String value, String message) {

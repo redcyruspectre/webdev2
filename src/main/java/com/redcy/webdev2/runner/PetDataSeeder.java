@@ -1,5 +1,7 @@
 package com.redcy.webdev2.runner;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -9,10 +11,14 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.redcy.webdev2.model.Appointment;
 import com.redcy.webdev2.model.Owner;
 import com.redcy.webdev2.model.Pet;
+import com.redcy.webdev2.model.Veterinarian;
+import com.redcy.webdev2.repository.AppointmentRepository;
 import com.redcy.webdev2.repository.OwnerRepository;
 import com.redcy.webdev2.repository.PetRepository;
+import com.redcy.webdev2.repository.VeterinarianRepository;
 
 @Component
 @Order(1)
@@ -22,15 +28,23 @@ public class PetDataSeeder implements CommandLineRunner {
 
     private final PetRepository petRepository;
     private final OwnerRepository ownerRepository;
+    private final VeterinarianRepository veterinarianRepository;
+    private final AppointmentRepository appointmentRepository;
 
-    public PetDataSeeder(PetRepository petRepository, OwnerRepository ownerRepository) {
+    public PetDataSeeder(PetRepository petRepository,
+                         OwnerRepository ownerRepository,
+                         VeterinarianRepository veterinarianRepository,
+                         AppointmentRepository appointmentRepository) {
         this.petRepository = petRepository;
         this.ownerRepository = ownerRepository;
+        this.veterinarianRepository = veterinarianRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        Pet bruno = null;
         if (petRepository.count() == 0) {
             Owner maria = ownerRepository.save(new Owner("Maria Santos", "0917-555-0101", "maria.santos@example.com"));
             Owner carlos = ownerRepository.save(new Owner("Carlos Mendoza", "0918-555-0102", "carlos.mendoza@example.com"));
@@ -61,10 +75,32 @@ public class PetDataSeeder implements CommandLineRunner {
             p5.setOwnerEmail(anna.getEmail());
             p5.setOwner(anna);
 
-            petRepository.saveAll(List.of(p1, p2, p3, p4, p5));
+            List<Pet> savedPets = petRepository.saveAll(List.of(p1, p2, p3, p4, p5));
+            bruno = savedPets.get(2);
         }
 
-        List<Pet> seeded = petRepository.findAll();
-        log.info("=== VetClinic Seed Ready: {} pet(s) and {} owner(s) ===", seeded.size(), ownerRepository.count());
+        if (veterinarianRepository.count() == 0) {
+            Veterinarian drElena = veterinarianRepository.save(
+                    new Veterinarian("Dr. Elena Cruz", "VET-SEED-101", "Small Animal Medicine",
+                            3, new BigDecimal("650.00")));
+            veterinarianRepository.save(
+                    new Veterinarian("Dr. Marco Villanueva", "VET-SEED-102", "Veterinary Surgery",
+                            2, new BigDecimal("900.00")));
+
+            if (bruno != null && appointmentRepository.count() == 0) {
+                appointmentRepository.save(new Appointment(
+                        LocalDateTime.of(2026, 11, 18, 10, 0),
+                        "Annual rabies booster and checkup",
+                        "SCHEDULED",
+                        bruno,
+                        drElena,
+                        drElena.getConsultationFee()
+                ));
+            }
+        }
+
+        log.info("=== VetClinic Seed Ready: {} pet(s), {} owner(s), {} vet(s), {} appointment(s) ===",
+                petRepository.count(), ownerRepository.count(),
+                veterinarianRepository.count(), appointmentRepository.count());
     }
 }
