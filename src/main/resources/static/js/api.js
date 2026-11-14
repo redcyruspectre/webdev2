@@ -1,51 +1,98 @@
 /**
- * Minimal REST request helper for the Veterinary Clinic frontend.
- * No credentials or database secrets are ever placed in browser code.
- *
- * When served from Spring Boot on port 8080, relative paths ("") target the same origin.
- * When served from a separate local HTTP server (e.g., http://localhost:5500 or :3000),
- * requests target http://localhost:8080 using CORS configured in WebConfig.java.
+ * Generic REST client helper for the Veterinary Clinic frontend (Week 14 / F2).
+ * Handles JSON payloads, 204 No Content responses, structured ErrorResponse payloads,
+ * field-level validation errors, non-JSON error fallbacks, and network failures.
+ * No credentials or database secrets exist in browser code.
  */
 export const API_BASE =
   window.location.port === "8080" ? "" : "http://localhost:8080";
 
 export class ApiError extends Error {
-  constructor(message, status, payload = null) {
+  constructor(message, status, details = null) {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.payload = payload;
+    this.details = details;
+    this.fieldErrors =
+      details && Array.isArray(details.errors) ? details.errors : [];
   }
 }
 
-export async function getJson(path) {
+export async function request(path, options = {}) {
+  const headers = {
+    Accept: "application/json",
+    ...(options.headers || {}),
+  };
+
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-      },
+      ...options,
+      headers,
     });
-  } catch (networkError) {
+  } catch {
     throw new ApiError(
-      `Cannot reach backend API (${API_BASE || window.location.origin}). Check that Spring Boot is running.`,
+      `Cannot reach backend API (${API_BASE || window.location.origin}). Start Spring Boot and retry — your input has been preserved.`,
       0,
       null
     );
   }
 
+  if (response.status === 204) {
+    return null;
+  }
+
   const contentType = response.headers.get("content-type") || "";
   const isJson = contentType.includes("application/json");
-  const body = isJson ? await response.json().catch(() => null) : null;
+  let body = null;
+
+  if (isJson) {
+    body = await response.json().catch(() => null);
+  } else {
+    // Do not render arbitrary HTML server pages into the UI; keep only safe fallback text.
+    await response.text().catch(() => "");
+    body = null;
+  }
 
   if (!response.ok) {
     const serverMessage =
       body && typeof body.message === "string" && body.message.trim()
         ? body.message
-        : `Request failed with HTTP ${response.status}`;
+        : `Request failed (HTTP ${response.status})`;
     throw new ApiError(serverMessage, response.status, body);
   }
 
   return body;
+}
+
+export function getJson(path) {
+  return request(path, { method: "GET" });
+}
+
+export function postJson(path, payload) {
+  return request(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function putJson(path, payload) {
+  return request(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function patchJson(path, payload) {
+  return request(path, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteRequest(path) {
+  return request(path, { method: "DELETE" });
 }

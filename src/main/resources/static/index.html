@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Veterinary Clinic Registry — F1 Connected Read Interface</title>
+  <title>Veterinary Clinic Registry — F2 Full CRUD & Atomic Workflow</title>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -11,162 +11,382 @@
     <div class="topbar-inner">
       <div class="brand">
         <h1>Veterinary Clinic Registry</h1>
-        <p>WEBDEV2 Week 13 (F1) — Vanilla JS Read Frontend connected to Spring Boot REST API</p>
+        <p>WEBDEV2 Week 14 (F2) — Vanilla JS Full CRUD (Pets &amp; Owners) + Atomic Appointment Booking</p>
       </div>
       <div class="env-badge" id="api-origin-badge">API: loading...</div>
     </div>
+    <nav class="tab-bar" aria-label="Workspace sections">
+      <button type="button" class="tab-btn active" data-tab="pets">1. Pets CRUD</button>
+      <button type="button" class="tab-btn" data-tab="owners">2. Owners CRUD</button>
+      <button type="button" class="tab-btn" data-tab="appointments">3. Atomic Booking Workflow</button>
+    </nav>
   </header>
 
   <main class="container">
-    <section class="workspace-grid" aria-label="Pets directory and detail workspace">
-      <article class="card">
-        <div class="card-header">
-          <h2>Clinic Pets</h2>
-          <p class="card-subtitle">Paginated list from <code>GET /api/pets</code></p>
+    <!-- ==================== TAB 1: PETS CRUD ==================== -->
+    <section id="panel-pets" class="tab-panel" aria-label="Pets management">
+      <div class="workspace-grid">
+        <div class="stack">
+          <article class="card">
+            <div class="card-header">
+              <h2>Clinic Pets</h2>
+              <p class="card-subtitle">Paginated <code>GET /api/pets</code> · Full CRUD with Owner selector</p>
+            </div>
+
+            <form id="filter-form" class="controls" aria-label="Filter and sort pets">
+              <div class="field">
+                <label for="species-filter">Species</label>
+                <input
+                  type="text"
+                  id="species-filter"
+                  name="species"
+                  list="species-options"
+                  placeholder="Dog, Cat, Reptile..."
+                  autocomplete="off"
+                >
+                <datalist id="species-options"></datalist>
+              </div>
+              <div class="field">
+                <label for="sort-field">Sort By</label>
+                <select id="sort-field" name="sort">
+                  <option value="id">ID</option>
+                  <option value="name">Name</option>
+                  <option value="species">Species</option>
+                  <option value="breed">Breed</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sort-direction">Order</label>
+                <select id="sort-direction" name="direction">
+                  <option value="asc">Ascending</option>
+                  <option value="desc">Descending</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="page-size">Page Size</label>
+                <select id="page-size" name="size">
+                  <option value="3">3</option>
+                  <option value="5" selected>5</option>
+                  <option value="10">10</option>
+                  <option value="20">20</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">Apply</button>
+              <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
+            </form>
+
+            <div id="pets-status" class="status-banner status-loading" role="status" aria-live="polite">
+              Loading clinic pets...
+            </div>
+
+            <div id="pets-table-wrap" class="table-wrap" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Microchip</th>
+                    <th>Name</th>
+                    <th>Species</th>
+                    <th>Breed</th>
+                    <th>Owner</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pets-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="pagination" aria-label="Pagination controls">
+              <span id="page-summary">Page 0 of 0 · 0 total record(s)</span>
+              <div class="pagination-buttons">
+                <button type="button" id="prev-page-btn" class="btn btn-secondary btn-small" disabled>Previous</button>
+                <button type="button" id="next-page-btn" class="btn btn-secondary btn-small" disabled>Next</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Pet Detail Inspector</h2>
+              <p class="card-subtitle">Single-record lookup via <code>GET /api/pets/{id}</code></p>
+            </div>
+            <form id="lookup-form" class="lookup-form">
+              <div class="field">
+                <label for="lookup-pet-id">Pet ID</label>
+                <input type="number" id="lookup-pet-id" min="1" placeholder="e.g. 1 or 99999" required>
+              </div>
+              <button type="submit" class="btn btn-primary">Fetch</button>
+            </form>
+            <div id="detail-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+            <div id="pet-detail-container">
+              <p class="placeholder-note">Select <strong>Inspect</strong> on any pet or enter an ID above.</p>
+            </div>
+          </article>
         </div>
 
-        <form id="filter-form" class="controls" aria-label="Filter and sort pets">
-          <div class="field">
-            <label for="species-filter">Species</label>
-            <input
-              type="text"
-              id="species-filter"
-              name="species"
-              list="species-options"
-              placeholder="e.g. Dog, Cat, Reptile"
-              autocomplete="off"
-            >
-            <datalist id="species-options"></datalist>
+        <aside class="card" aria-label="Create or edit pet form">
+          <div class="card-header">
+            <h2 id="pet-form-title">Register New Pet</h2>
+            <p class="card-subtitle" id="pet-form-mode-hint">POST /api/pets</p>
           </div>
 
-          <div class="field">
-            <label for="sort-field">Sort By</label>
-            <select id="sort-field" name="sort">
-              <option value="id">ID</option>
-              <option value="name">Name</option>
-              <option value="species">Species</option>
-              <option value="breed">Breed</option>
-            </select>
-          </div>
+          <div id="pet-form-status" class="status-banner" role="status" aria-live="polite" hidden></div>
 
-          <div class="field">
-            <label for="sort-direction">Order</label>
-            <select id="sort-direction" name="direction">
-              <option value="asc">Ascending</option>
-              <option value="desc">Descending</option>
-            </select>
-          </div>
+          <form id="pet-form" novalidate>
+            <input type="hidden" id="pet-edit-id" value="">
 
-          <div class="field">
-            <label for="page-size">Page Size</label>
-            <select id="page-size" name="size">
-              <option value="3">3</option>
-              <option value="5" selected>5</option>
-              <option value="10">10</option>
-              <option value="20">20</option>
-            </select>
-          </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="pet-microchip">Microchip *</label>
+                <input type="text" id="pet-microchip" name="microchipNumber" placeholder="MC-2026-101">
+                <p class="field-error" data-pet-error="microchipNumber" hidden></p>
+              </div>
 
-          <button type="submit" class="btn btn-primary">Apply</button>
-          <button type="button" id="reset-filters-btn" class="btn btn-secondary">Reset</button>
-        </form>
+              <div class="field">
+                <label for="pet-name">Pet Name *</label>
+                <input type="text" id="pet-name" name="name" placeholder="Biscuit">
+                <p class="field-error" data-pet-error="name" hidden></p>
+              </div>
 
-        <div id="pets-status" class="status-banner status-loading" role="status" aria-live="polite">
-          Loading clinic pets from API...
-        </div>
+              <div class="field">
+                <label for="pet-species">Species *</label>
+                <input type="text" id="pet-species" name="species" list="species-options" placeholder="Dog, Cat, Bird">
+                <p class="field-error" data-pet-error="species" hidden></p>
+              </div>
 
-        <div id="pets-table-wrap" class="table-wrap" hidden>
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Microchip</th>
-                <th>Name</th>
-                <th>Species</th>
-                <th>Breed</th>
-                <th>Owner</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="pets-tbody"></tbody>
-          </table>
-        </div>
+              <div class="field">
+                <label for="pet-breed">Breed</label>
+                <input type="text" id="pet-breed" name="breed" placeholder="Corgi">
+                <p class="field-error" data-pet-error="breed" hidden></p>
+              </div>
 
-        <div class="pagination" aria-label="Pagination controls">
-          <span id="page-summary">Page 0 of 0 · 0 total record(s)</span>
-          <div class="pagination-buttons">
-            <button type="button" id="prev-page-btn" class="btn btn-secondary btn-small" disabled>Previous</button>
-            <button type="button" id="next-page-btn" class="btn btn-secondary btn-small" disabled>Next</button>
-          </div>
-        </div>
-      </article>
+              <div class="field">
+                <label for="pet-age">Age (years)</label>
+                <input type="number" id="pet-age" name="age" placeholder="3">
+                <p class="field-error" data-pet-error="age" hidden></p>
+              </div>
 
-      <aside class="card" aria-label="Selected pet details">
-        <div class="card-header">
-          <h2>Pet Detail Inspector</h2>
-          <p class="card-subtitle">Live lookup via <code>GET /api/pets/{id}</code></p>
-        </div>
+              <div class="field">
+                <label for="pet-owner-select">Registered Owner</label>
+                <select id="pet-owner-select" name="ownerId">
+                  <option value="">-- Unassigned --</option>
+                </select>
+                <p class="field-error" data-pet-error="ownerId" hidden></p>
+              </div>
 
-        <form id="lookup-form" class="lookup-form">
-          <div class="field">
-            <label for="lookup-pet-id">Pet ID</label>
-            <input
-              type="number"
-              id="lookup-pet-id"
-              name="petId"
-              min="1"
-              placeholder="Enter ID (e.g. 1 or 99999)"
-              required
-            >
-          </div>
-          <button type="submit" class="btn btn-primary">Fetch</button>
-        </form>
+              <div class="field full-width">
+                <label for="pet-owner-email">Owner Contact Email (optional override)</label>
+                <input type="email" id="pet-owner-email" name="ownerEmail" placeholder="Defaults to selected owner's email">
+                <p class="field-error" data-pet-error="ownerEmail" hidden></p>
+              </div>
+            </div>
 
-        <div id="detail-status" class="status-banner" role="status" aria-live="polite" hidden></div>
-
-        <div id="pet-detail-container">
-          <p class="placeholder-note">
-            Select <strong>Inspect</strong> on any pet in the table, or enter a Pet ID above to inspect a single record or test a 404 Not Found response.
-          </p>
-        </div>
-      </aside>
+            <div class="form-actions">
+              <button type="submit" id="pet-submit-btn" class="btn btn-primary">Create Pet (POST)</button>
+              <button type="button" id="pet-patch-btn" class="btn btn-outline-accent" hidden>Patch Changed Fields (PATCH)</button>
+              <button type="button" id="pet-cancel-btn" class="btn btn-secondary">Clear / Cancel</button>
+            </div>
+            <p class="helper-note">
+              Owner choices are loaded live from <code>GET /api/owners</code>. In Edit mode, <strong>PUT</strong> sends the full record while <strong>PATCH</strong> sends only modified fields.
+            </p>
+          </form>
+        </aside>
+      </div>
     </section>
 
-    <section class="card" aria-label="Related pet owners">
-      <div class="card-header">
-        <h2>Related Resource: Registered Owners</h2>
-        <p class="card-subtitle">Fetched from <code>GET /api/owners</code> (prepared for Week 14 F2 forms)</p>
-      </div>
+    <!-- ==================== TAB 2: OWNERS CRUD ==================== -->
+    <section id="panel-owners" class="tab-panel" aria-label="Owners management" hidden>
+      <div class="workspace-grid">
+        <article class="card">
+          <div class="card-header">
+            <h2>Registered Owners</h2>
+            <p class="card-subtitle"><code>GET / POST / PUT / PATCH / DELETE /api/owners</code></p>
+          </div>
 
-      <div id="owners-status" class="status-banner status-loading" role="status" aria-live="polite">
-        Loading registered owners...
-      </div>
+          <div id="owners-status" class="status-banner status-loading" role="status" aria-live="polite">
+            Loading registered owners...
+          </div>
 
-      <div id="owners-table-wrap" class="table-wrap" hidden>
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Full Name</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Registered Pets</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="owners-tbody"></tbody>
-        </table>
-      </div>
+          <div id="owners-table-wrap" class="table-wrap" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Full Name</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Pets</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="owners-tbody"></tbody>
+            </table>
+          </div>
+          <p class="helper-note">
+            Referential integrity policy: deleting an owner with registered pets is rejected with <strong>409 Conflict</strong> rather than cascade-deleting clinic pet history.
+          </p>
+        </article>
 
-      <div id="owner-detail-box" class="owner-detail-box" hidden>
-        <h3>Selected Owner Record (<code>GET /api/owners/{id}</code>)</h3>
-        <div id="owner-detail-content"></div>
+        <aside class="card" aria-label="Create or edit owner form">
+          <div class="card-header">
+            <h2 id="owner-form-title">Register New Owner</h2>
+            <p class="card-subtitle" id="owner-form-mode-hint">POST /api/owners</p>
+          </div>
+
+          <div id="owner-form-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+          <form id="owner-form" novalidate>
+            <input type="hidden" id="owner-edit-id" value="">
+
+            <div class="form-grid">
+              <div class="field full-width">
+                <label for="owner-fullname">Full Name *</label>
+                <input type="text" id="owner-fullname" name="fullName" placeholder="Liza Bautista">
+                <p class="field-error" data-owner-error="fullName" hidden></p>
+              </div>
+
+              <div class="field full-width">
+                <label for="owner-phone">Phone Number *</label>
+                <input type="text" id="owner-phone" name="phone" placeholder="0920-555-0199">
+                <p class="field-error" data-owner-error="phone" hidden></p>
+              </div>
+
+              <div class="field full-width">
+                <label for="owner-email">Email Address *</label>
+                <input type="email" id="owner-email" name="email" placeholder="liza.bautista@example.com">
+                <p class="field-error" data-owner-error="email" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="owner-submit-btn" class="btn btn-primary">Create Owner (POST)</button>
+              <button type="button" id="owner-patch-btn" class="btn btn-outline-accent" hidden>Patch Changed Fields (PATCH)</button>
+              <button type="button" id="owner-cancel-btn" class="btn btn-secondary">Clear / Cancel</button>
+            </div>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ATOMIC WORKFLOW ==================== -->
+    <section id="panel-appointments" class="tab-panel" aria-label="Atomic appointment booking workflow" hidden>
+      <div class="workspace-grid">
+        <div class="stack">
+          <article class="card">
+            <div class="card-header">
+              <h2>Clinic Veterinarians &amp; Remaining Capacity</h2>
+              <p class="card-subtitle">Live state from <code>GET /api/veterinarians</code></p>
+            </div>
+            <div id="vets-status" class="status-banner status-loading" role="status" aria-live="polite">
+              Loading veterinarians...
+            </div>
+            <div id="vets-table-wrap" class="table-wrap" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Veterinarian</th>
+                    <th>License</th>
+                    <th>Specialization</th>
+                    <th>Remaining Slots</th>
+                    <th>Server Fee</th>
+                  </tr>
+                </thead>
+                <tbody id="vets-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Scheduled Appointments</h2>
+              <p class="card-subtitle">Persisted records from <code>GET /api/appointments</code></p>
+            </div>
+            <div id="appts-status" class="status-banner status-loading" role="status" aria-live="polite">
+              Loading appointments...
+            </div>
+            <div id="appts-table-wrap" class="table-wrap" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date &amp; Time</th>
+                    <th>Pet</th>
+                    <th>Veterinarian</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Fee</th>
+                  </tr>
+                </thead>
+                <tbody id="appts-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <aside class="card" aria-label="Book appointment form">
+          <div class="card-header">
+            <h2>Book Clinic Appointment</h2>
+            <p class="card-subtitle">Single atomic call: <code>POST /api/appointments/book</code></p>
+          </div>
+
+          <div id="booking-status" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+          <form id="booking-form" novalidate>
+            <div class="form-grid">
+              <div class="field full-width">
+                <label for="booking-pet-select">Select Pet *</label>
+                <select id="booking-pet-select" name="petId">
+                  <option value="">-- Select a pet --</option>
+                </select>
+                <p class="field-error" data-booking-error="petId" hidden></p>
+              </div>
+
+              <div class="field full-width">
+                <label for="booking-vet-select">Select Veterinarian *</label>
+                <select id="booking-vet-select" name="veterinarianId">
+                  <option value="">-- Select a veterinarian --</option>
+                </select>
+                <p class="field-error" data-booking-error="veterinarianId" hidden></p>
+              </div>
+
+              <div class="field full-width">
+                <label for="booking-datetime">Appointment Date &amp; Time *</label>
+                <input type="datetime-local" id="booking-datetime" name="appointmentDate" value="2026-11-20T10:00">
+                <p class="field-error" data-booking-error="appointmentDate" hidden></p>
+              </div>
+
+              <div class="field full-width">
+                <label for="booking-reason">Visit Reason *</label>
+                <input type="text" id="booking-reason" name="reason" placeholder="Dental cleaning and wellness check">
+                <p class="field-error" data-booking-error="reason" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="booking-submit-btn" class="btn btn-primary">Book Appointment (Atomic)</button>
+              <button type="button" id="booking-reset-btn" class="btn btn-secondary">Reset</button>
+            </div>
+            <p class="helper-note">
+              In one <code>@Transactional</code> service method, the backend locks the veterinarian row, decrements <code>remainingSlots</code>, and inserts the appointment with a server-computed fee. Double-booking the same vet and timestamp triggers a <strong>409 Conflict</strong> and rolls back the slot decrement atomically.
+            </p>
+          </form>
+        </aside>
       </div>
     </section>
   </main>
 
+  <dialog id="confirm-dialog" class="confirm-dialog">
+    <h3 id="confirm-title">Confirm Delete</h3>
+    <p id="confirm-message"></p>
+    <div class="form-actions">
+      <button type="button" id="confirm-proceed-btn" class="btn btn-danger">Confirm Delete</button>
+      <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Cancel</button>
+    </div>
+  </dialog>
+
   <footer class="footer-note">
-    Browser UI renders JSON DTOs safely via <code>textContent</code> only. Persistence and business rules remain in Spring Boot + MySQL.
+    All DOM output uses <code>textContent</code> only (no <code>innerHTML</code>). Source of truth remains Spring Boot + MySQL.
   </footer>
 
   <script type="module" src="js/app.js"></script>
