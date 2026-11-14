@@ -1,11 +1,11 @@
-# WebDev 2 — Week 13 (F1): Connected Vanilla JS Frontend (`week13`)
+# WebDev 2 — Week 14 (F2): Full Browser CRUD & Atomic Business Workflow (`week14`)
 
-Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`) from `week11` by connecting a framework-free **vanilla HTML/CSS/JavaScript** read frontend to the hardened Spring Boot REST API and MySQL database.
+Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`) from `week13` with full vanilla HTML/CSS/JavaScript CRUD for two principal resources (**Pets** & **Owners**), live relationship selectors, deliberate `409 Conflict` delete policies, and a single-endpoint atomic **Appointment Booking** transaction with post-write rollback verification.
 
 ## How to Run & Verify
 
 ```powershell
-# 1. Run all 28 automated tests (unit, JPA, REST API, CORS, static frontend)
+# 1. Run all 32 automated tests (CRUD, validation, delete conflicts, atomic rollback)
 .\mvnw.cmd clean test
 
 # 2. Run against local MySQL server (database: webdev2_vetclinic; see application.properties.example)
@@ -19,14 +19,14 @@ $env:MYSQL_PASSWORD = "<your-mysql-password>"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-Open **`http://localhost:8080/`** in your browser to use the connected vanilla JS read interface.
+Open **`http://localhost:8080/`** in your browser to use all three tabs:
+1. **Pets CRUD** (`POST`, `PUT`, `PATCH`, `DELETE`, dynamic Owner `<select>`, pagination & filter, Pet Detail Inspector)
+2. **Owners CRUD** (`POST`, `PUT`, `PATCH`, `DELETE` with `409 Conflict` protection when pets exist)
+3. **Atomic Booking Workflow** (`POST /api/appointments/book` locking veterinarian capacity + creating appointment in one `@Transactional` call)
 
-## Week 13 (F1) Deliverables
+## Week 14 (F2) Deliverables
 
-- **Vanilla JS Read Frontend:** `src/main/resources/static/` (`index.html`, `css/app.css`, `js/api.js`, `js/app.js`) — paginated/filtered Pets table (`Page.content`), Pet Detail Inspector with `404` error handling, explicit loading/empty/error states, Related Owners table, and safe `textContent`-only DOM rendering.
-- **Backend & Database Alignment:** `OwnerController` (`GET /api/owners`, `GET /api/owners/{id}`), `PetDTO` with `ownerId`/`ownerName`, `spring.jpa.open-in-view=false`, `@Transactional(readOnly = true)` reads, and CORS allow-list (`http://localhost:3000`, `http://localhost:5500`, `http://127.0.0.1:5500`).
-- **Weekly Written Evidence:**
-  - [docs/week13/lecture.md](docs/week13/lecture.md) — Baseline audit, architecture diagram, endpoint contract, CORS/DTO analysis, diagnosis log, and UI/API/SQL cross-check.
-  - [docs/week13/checkpoint.md](docs/week13/checkpoint.md) — Requirements traceability matrix (`REQ-1`–`REQ-7`), environment versions, run commands, verification summary, and known limitations.
-  - [docs/week13/evidence/](docs/week13/evidence/) — Rendered browser screenshots, raw HTTP/CORS responses, and SQL verification script.
-- **API Reference & Config Template:** [API.md](API.md), [src/main/resources/application.properties.example](src/main/resources/application.properties.example), and [answers.md](answers.md).
+- **Lecture Evidence:** [docs/week14/lecture.md](docs/week14/lecture.md)
+- **Lab / Checkpoint Evidence:** [docs/week14/checkpoint.md](docs/week14/checkpoint.md)
+- **Captured Screenshots, HTTP Traces & SQL Verification:** [docs/week14/evidence/](docs/week14/evidence/)
+- **Updated API Contract & Postman Collection:** [API.md](API.md), [api_tests.json](api_tests.json), and [answers.md](answers.md)

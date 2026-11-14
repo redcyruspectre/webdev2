@@ -1,12 +1,13 @@
 {
   "info": {
-    "name": "Week11 - Redcy API",
-    "description": "Postman v2.1 test collection for Lab 11 (Capstone Milestone 3 — Veterinary Clinic Pet REST API)",
+    "name": "Week14 (F2) - Redcy VetClinic API",
+    "description": "Postman v2.1 test collection for Week 14 (F2 — Full CRUD for Pets & Owners + Atomic Appointment Booking Workflow)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "petId", "value": "1" }
+    { "key": "petId", "value": "1" },
+    { "key": "ownerId", "value": "1" }
   ],
   "item": [
     {
@@ -259,6 +260,134 @@
           "script": {
             "exec": [
               "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. Create Owner (201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Liza Bautista\",\n  \"phone\": \"0920-555-0199\",\n  \"email\": \"liza.bautista@example.com\"\n}"
+        },
+        "url": "{{baseUrl}}/api/owners"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('ownerId', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Patch Owner Phone (200 OK)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"phone\": \"0920-555-9999\"\n}"
+        },
+        "url": "{{baseUrl}}/api/owners/{{ownerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Phone updated while name preserved', () => { const b = pm.response.json(); pm.expect(b.phone).to.eql('0920-555-9999'); pm.expect(b.fullName).to.eql('Liza Bautista'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Delete Referenced Owner (409 Conflict)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/owners/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Delete Unreferenced Owner (204 No Content)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/api/owners/{{ownerId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Atomic Book Appointment (201 Created + Slot Decrement)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"petId\": 1,\n  \"veterinarianId\": 1,\n  \"appointmentDate\": \"2026-11-24T11:00:00\",\n  \"reason\": \"Dental cleaning and wellness check\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/book"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Server-assigned fee and status', () => { const b = pm.response.json(); pm.expect(b.status).to.eql('SCHEDULED'); pm.expect(b.consultationFee).to.eql(650); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Atomic Book Duplicate Slot (409 Rollback Verification)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"petId\": 2,\n  \"veterinarianId\": 1,\n  \"appointmentDate\": \"2026-11-24T11:00:00\",\n  \"reason\": \"Duplicate slot rollback test\"\n}"
+        },
+        "url": "{{baseUrl}}/api/appointments/book"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Rollback message returned', () => pm.expect(pm.response.json().message).to.include('rolled back'));"
             ]
           }
         }

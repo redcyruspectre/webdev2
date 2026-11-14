@@ -84,10 +84,12 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
   - `species` (string, **required**, max 50 chars)
   - `breed` (string, optional, max 100 chars)
   - `age` (integer, optional, min `0`)
-  - `ownerEmail` (string, optional, valid email format)
+  - `ownerId` (integer, optional — existing Owner ID; server resolves `Owner` and returns `404` if absent)
+  - `ownerEmail` (string, optional, valid email format — defaults to linked owner's email when omitted)
 - **Response Codes:**
-  - `201 Created` — Pet created; includes `Location: /api/pets/{id}` header and `PetDTO` body.
+  - `201 Created` — Pet created; includes `Location: /api/pets/{id}` header and `PetDTO` body (`ownerId` & `ownerName` populated when linked).
   - `400 Bad Request` — Validation failed (`ErrorResponse` with `errors` array).
+  - `404 Not Found` — Supplied `ownerId` does not exist.
   - `409 Conflict` — `microchipNumber` already exists (`ErrorResponse`).
 - **Example Request:**
   ```json
@@ -145,10 +147,11 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
 
 ### 6. Delete Pet
 - **Method & Path:** `DELETE /api/pets/{id}`
-- **Description:** Deletes a pet by ID; calling again for the same ID returns `404`.
+- **Description:** Deletes a pet by ID if it has no scheduled appointments; calling again returns `404`.
 - **Response Codes:**
   - `204 No Content` — Deleted successfully (empty body).
   - `404 Not Found` — Pet ID does not exist.
+  - `409 Conflict` — Pet still has one or more scheduled appointments (clinic history preserved).
 
 ### 7. Additional Query & Batch Endpoints
 - `GET /api/pets/species?name={species}` — Returns `200 OK` with `List<PetDTO>` matching species (case-insensitive).
@@ -156,18 +159,21 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
 - `GET /api/pets/species-list` — Returns `200 OK` with `List<String>` of distinct species in the database.
 - `POST /api/pets/batch` — Atomically registers a JSON array of `CreatePetRequest` inside `@Transactional` (`201 Created` or `409 Conflict` with full rollback).
 
-### 8. Related Resource — Registered Owners (Added in Week 13 / F1)
-- **List Owners:** `GET /api/owners` — Returns `200 OK` with `List<OwnerDTO>` (`id`, `fullName`, `phone`, `email`, `petCount`). Never exposes nested `Pet` JPA entities.
-- **Get Owner by ID:** `GET /api/owners/{id}` — Returns `200 OK` with `OwnerDTO`, or `404 Not Found` (`ErrorResponse`) if the owner does not exist.
-- **Example Response (`GET /api/owners`, `200 OK`):**
-  ```json
-  [
-    {
-      "id": 1,
-      "fullName": "Maria Santos",
-      "phone": "0917-555-0101",
-      "email": "maria.santos@example.com",
-      "petCount": 2
-    }
-  ]
-  ```
+### 8. Registered Owners — Full CRUD (Upgraded in Week 14 / F2)
+- `GET /api/owners` — Returns `200 OK` with `List<OwnerDTO>` (`id`, `fullName`, `phone`, `email`, `petCount`). Never exposes nested `Pet` JPA entities.
+- `GET /api/owners/{id}` — Returns `200 OK` (`OwnerDTO`) or `404 Not Found` (`ErrorResponse`).
+- `POST /api/owners` (`@Valid CreateOwnerRequest`: `fullName`, `phone`, `email`) — Returns `201 Created` + `Location` header + `OwnerDTO`, `400` on validation failure, or `409` on duplicate email.
+- `PUT /api/owners/{id}` (`@Valid CreateOwnerRequest`) — Full replacement of `fullName`, `phone`, `email`; returns `200 OK`, `400`, `404`, or `409`.
+- `PATCH /api/owners/{id}` (`@Valid UpdateOwnerRequest`) — Partial update of non-null fields only; returns `200 OK`, `400`, `404`, or `409`.
+- `DELETE /api/owners/{id}` — Deletes owner if `petCount == 0` (`204 No Content`); returns `409 Conflict` if the owner still has registered pets, or `404` if missing.
+
+### 9. Veterinarians & Atomic Appointment Booking Workflow (Added in Week 14 / F2)
+- `GET /api/veterinarians` — Returns `200 OK` with `List<VeterinarianDTO>` (`id`, `fullName`, `licenseNumber`, `specialization`, `remainingSlots`, `consultationFee`).
+- `GET /api/appointments` — Returns `200 OK` with `List<AppointmentDTO>` ordered by date descending.
+- `POST /api/appointments/book` — **Single atomic `@Transactional` workflow:** locks the veterinarian row (`PESSIMISTIC_WRITE`), validates capacity, decrements `remainingSlots` (Write #1), validates unique `(veterinarian_id, appointment_date)` slot, and inserts `Appointment` with server-owned `status = "SCHEDULED"` and `consultationFee` (Write #2).
+  - **Request Body (`BookAppointmentRequest`):** `{ "petId": 1, "veterinarianId": 1, "appointmentDate": "2026-11-22T14:30:00", "reason": "Dental cleaning and wellness check" }` (no `status` or `consultationFee` accepted from client).
+  - **Response Codes:**
+    - `201 Created` — `AppointmentDTO` including `consultationFee` and `remainingSlotsAfterBooking`.
+    - `400 Bad Request` — Validation errors or malformed date format.
+    - `404 Not Found` — Pet or Veterinarian ID not found.
+    - `409 Conflict` — Zero remaining slots or duplicate `(veterinarian, appointmentDate)` slot (triggers full `@Transactional` rollback of Write #1).
