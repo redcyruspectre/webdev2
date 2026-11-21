@@ -1,11 +1,23 @@
 /**
- * Generic REST client helper for the Veterinary Clinic frontend (Week 14 / F2).
- * Handles JSON payloads, 204 No Content responses, structured ErrorResponse payloads,
- * field-level validation errors, non-JSON error fallbacks, and network failures.
- * No credentials or database secrets exist in browser code.
+ * Session- and CSRF-aware REST client helper (Week 15 / F3).
+ * - Uses credentials: "same-origin" so the HttpOnly JSESSIONID cookie is sent automatically.
+ * - Keeps the CSRF token strictly in memory (never localStorage or sessionStorage).
+ * - Fetches /api/auth/csrf before state-changing requests and refreshes after login/logout.
+ * - Handles 204 No Content, structured ErrorResponse JSON, 401 session expiry, and network errors.
  */
 export const API_BASE =
   window.location.port === "8080" ? "" : "http://localhost:8080";
+
+let csrfCache = null;
+let unauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+export function clearCsrfCache() {
+  csrfCache = null;
+}
 
 export class ApiError extends Error {
   constructor(message, status, details = null) {
@@ -18,17 +30,49 @@ export class ApiError extends Error {
   }
 }
 
+export async function refreshCsrfToken() {
+  const tokenData = await request("/api/auth/csrf", {
+    method: "GET",
+    skipAuthRedirect: true,
+  });
+  if (!tokenData || !tokenData.headerName || !tokenData.token) {
+    throw new ApiError("Could not obtain CSRF token from server.", 0, null);
+  }
+  csrfCache = {
+    headerName: tokenData.headerName,
+    token: tokenData.token,
+  };
+  return csrfCache;
+}
+
+async function ensureCsrfToken() {
+  if (csrfCache && csrfCache.token) {
+    return csrfCache;
+  }
+  return refreshCsrfToken();
+}
+
 export async function request(path, options = {}) {
+  const method = (options.method || "GET").toUpperCase();
+  const isMutation = !["GET", "HEAD", "OPTIONS"].includes(method);
+
   const headers = {
     Accept: "application/json",
     ...(options.headers || {}),
   };
 
+  if (isMutation) {
+    const csrf = await ensureCsrfToken();
+    headers[csrf.headerName] = csrf.token;
+  }
+
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
+      method,
       headers,
+      credentials: API_BASE === "" ? "same-origin" : "include",
     });
   } catch {
     throw new ApiError(
@@ -49,7 +93,7 @@ export async function request(path, options = {}) {
   if (isJson) {
     body = await response.json().catch(() => null);
   } else {
-    // Do not render arbitrary HTML server pages into the UI; keep only safe fallback text.
+    // Never render arbitrary HTML error pages into the DOM
     await response.text().catch(() => "");
     body = null;
   }
@@ -59,40 +103,49 @@ export async function request(path, options = {}) {
       body && typeof body.message === "string" && body.message.trim()
         ? body.message
         : `Request failed (HTTP ${response.status})`;
-    throw new ApiError(serverMessage, response.status, body);
+    const err = new ApiError(serverMessage, response.status, body);
+
+    if (response.status === 401 && !options.skipAuthRedirect && typeof unauthorizedHandler === "function") {
+      clearCsrfCache();
+      unauthorizedHandler(err.message);
+    }
+    throw err;
   }
 
   return body;
 }
 
-export function getJson(path) {
-  return request(path, { method: "GET" });
+export function getJson(path, options = {}) {
+  return request(path, { ...options, method: "GET" });
 }
 
-export function postJson(path, payload) {
+export function postJson(path, payload, options = {}) {
   return request(path, {
+    ...options,
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     body: JSON.stringify(payload),
   });
 }
 
-export function putJson(path, payload) {
+export function putJson(path, payload, options = {}) {
   return request(path, {
+    ...options,
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     body: JSON.stringify(payload),
   });
 }
 
-export function patchJson(path, payload) {
+export function patchJson(path, payload, options = {}) {
   return request(path, {
+    ...options,
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     body: JSON.stringify(payload),
   });
 }
 
-export function deleteRequest(path) {
-  return request(path, { method: "DELETE" });
+export function deleteRequest(path, options = {}) {
+  return request(path, { ...options, method: "DELETE" });
 }

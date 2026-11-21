@@ -1,13 +1,17 @@
 import {
   API_BASE,
+  clearCsrfCache,
   deleteRequest,
   getJson,
   patchJson,
   postJson,
   putJson,
+  refreshCsrfToken,
+  setUnauthorizedHandler,
 } from "./api.js";
 
 const state = {
+  currentUser: null,
   activeTab: "pets",
   page: 0,
   size: 5,
@@ -17,6 +21,7 @@ const state = {
   totalPages: 0,
   totalElements: 0,
   selectedPetId: null,
+  initialPetId: null,
   editingPetSnapshot: null,
   editingOwnerSnapshot: null,
   ownersCache: [],
@@ -26,6 +31,24 @@ const state = {
 
 const els = {
   apiOriginBadge: document.querySelector("#api-origin-badge"),
+  authUserBar: document.querySelector("#auth-user-bar"),
+  currentUserName: document.querySelector("#current-user-name"),
+  currentUserRole: document.querySelector("#current-user-role"),
+  logoutBtn: document.querySelector("#logout-btn"),
+  mainTabBar: document.querySelector("#main-tab-bar"),
+  authShell: document.querySelector("#auth-shell"),
+  appWorkspace: document.querySelector("#app-workspace"),
+  roleNoticeBanner: document.querySelector("#role-notice-banner"),
+  managerOnlyElements: Array.from(document.querySelectorAll(".manager-only")),
+
+  // Login form
+  loginForm: document.querySelector("#login-form"),
+  loginUsername: document.querySelector("#login-username"),
+  loginPassword: document.querySelector("#login-password"),
+  loginSubmitBtn: document.querySelector("#login-submit-btn"),
+  loginStatus: document.querySelector("#login-status"),
+
+  // Tabs
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
   tabPanels: {
     pets: document.querySelector("#panel-pets"),
@@ -111,6 +134,10 @@ const els = {
 
 /* ---------- Shared UI Helpers (textContent only, zero innerHTML) ---------- */
 
+function isManager() {
+  return Boolean(state.currentUser && state.currentUser.role === "CLINIC_MANAGER");
+}
+
 function setBanner(element, variant, message) {
   if (!message) {
     element.hidden = true;
@@ -157,16 +184,13 @@ function clearFormErrors(form, errorAttr) {
 }
 
 function renderFieldErrors(form, errorAttr, fieldErrors) {
-  if (!Array.isArray(fieldErrors) || fieldErrors.length === 0) {
-    return;
-  }
+  if (!Array.isArray(fieldErrors) || fieldErrors.length === 0) return;
   const grouped = new Map();
   for (const err of fieldErrors) {
     if (!err || !err.field) continue;
     const prev = grouped.get(err.field);
     grouped.set(err.field, prev ? `${prev} ${err.message}` : err.message);
   }
-
   for (const [field, msg] of grouped.entries()) {
     const errorEl = form.querySelector(`[${errorAttr}="${field}"]`);
     if (errorEl) {
@@ -181,17 +205,13 @@ function renderFieldErrors(form, errorAttr, fieldErrors) {
 }
 
 function formatErrorMessage(error) {
-  if (error.status === 0) {
-    return error.message;
-  }
+  if (error.status === 0) return error.message;
   const prefix = error.status ? `HTTP ${error.status} — ` : "";
   return `${prefix}${error.message}`;
 }
 
 function switchTab(tabName) {
-  if (!els.tabPanels[tabName]) {
-    tabName = "pets";
-  }
+  if (!els.tabPanels[tabName]) tabName = "pets";
   state.activeTab = tabName;
   for (const btn of els.tabButtons) {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
@@ -208,8 +228,120 @@ function askDeleteConfirmation(title, message, onConfirm) {
   if (typeof els.confirmDialog.showModal === "function") {
     els.confirmDialog.showModal();
   } else {
-    // Fallback for environments without native <dialog>
     onConfirm();
+  }
+}
+
+/* ---------- Authentication & Role-Aware Shell ---------- */
+
+function showLoginScreen(bannerMessage = "", variant = "empty") {
+  state.currentUser = null;
+  els.authUserBar.hidden = true;
+  els.mainTabBar.hidden = true;
+  els.appWorkspace.hidden = true;
+  els.authShell.hidden = false;
+  els.petsBody.replaceChildren();
+  els.ownersBody.replaceChildren();
+  els.vetsBody.replaceChildren();
+  els.apptsBody.replaceChildren();
+  if (bannerMessage) {
+    setBanner(els.loginStatus, variant, bannerMessage);
+  } else {
+    setBanner(els.loginStatus, "", "");
+  }
+}
+
+function applyAuthenticatedShell(user) {
+  state.currentUser = user;
+  els.currentUserName.textContent = user.fullName || user.username;
+  els.currentUserRole.textContent = user.role;
+  els.currentUserRole.className =
+    user.role === "CLINIC_MANAGER" ? "role-tag" : "role-tag role-reader";
+
+  const manager = isManager();
+  for (const node of els.managerOnlyElements) {
+    node.hidden = !manager;
+  }
+
+  if (!manager) {
+    setBanner(
+      els.roleNoticeBanner,
+      "empty",
+      `Signed in as ${user.username} (${user.role} — read-only). Create, edit, delete, and booking actions require CLINIC_MANAGER and are strictly enforced by Spring Security on the backend.`
+    );
+  } else {
+    setBanner(els.roleNoticeBanner, "", "");
+  }
+
+  els.authShell.hidden = true;
+  els.authUserBar.hidden = false;
+  els.mainTabBar.hidden = false;
+  els.appWorkspace.hidden = false;
+}
+
+async function handleLoginSubmit(event) {
+  event.preventDefault();
+  clearFormErrors(els.loginForm, "data-login-error");
+
+  const username = els.loginUsername.value.trim();
+  const password = els.loginPassword.value;
+
+  els.loginSubmitBtn.disabled = true;
+  els.loginSubmitBtn.textContent = "Signing in...";
+  setBanner(els.loginStatus, "loading", "Authenticating session...");
+
+  try {
+    await refreshCsrfToken();
+    const user = await postJson(
+      "/api/auth/login",
+      { username, password },
+      { skipAuthRedirect: true }
+    );
+    // Rotate in-memory CSRF token after authentication state change
+    await refreshCsrfToken();
+    els.loginPassword.value = "";
+    setBanner(els.loginStatus, "", "");
+    applyAuthenticatedShell(user);
+    await loadAllWorkspaceData();
+  } catch (error) {
+    renderFieldErrors(els.loginForm, "data-login-error", error.fieldErrors);
+    setBanner(els.loginStatus, "error", formatErrorMessage(error));
+  } finally {
+    els.loginSubmitBtn.disabled = false;
+    els.loginSubmitBtn.textContent = "Sign In";
+  }
+}
+
+async function handleLogout() {
+  els.logoutBtn.disabled = true;
+  try {
+    await postJson("/api/auth/logout", {}, { skipAuthRedirect: true });
+  } catch {
+    // Even if session already expired, return cleanly to sign-in screen
+  } finally {
+    clearCsrfCache();
+    els.logoutBtn.disabled = false;
+    resetPetForm(true);
+    resetOwnerForm(true);
+    showLoginScreen("Signed out successfully. Server session invalidated.", "success");
+    await refreshCsrfToken().catch(() => {});
+  }
+}
+
+async function loadAllWorkspaceData() {
+  await Promise.all([
+    loadSpeciesOptions(),
+    loadOwners(),
+    loadPets(),
+    loadBookingPetOptions(),
+    loadVeterinarians(),
+    loadAppointments(),
+  ]);
+
+  if (state.initialPetId) {
+    els.lookupIdInput.value = state.initialPetId;
+    await loadPetDetail(state.initialPetId);
+    state.initialPetId = null;
   }
 }
 
@@ -257,7 +389,6 @@ async function loadPets() {
     state.totalPages = Number(pageData.totalPages ?? (rows.length > 0 ? 1 : 0));
     state.page = Number(pageData.number ?? state.page);
 
-    // Handle deleting the last item on a non-first page
     if (rows.length === 0 && state.page > 0) {
       state.page = Math.max(0, state.totalPages - 1);
       return loadPets();
@@ -298,26 +429,29 @@ async function loadPets() {
           els.lookupIdInput.value = String(pet.id);
           loadPetDetail(pet.id);
         });
+        btnWrap.appendChild(inspectBtn);
 
-        const editBtn = document.createElement("button");
-        editBtn.type = "button";
-        editBtn.className = "btn btn-outline-accent btn-small";
-        editBtn.textContent = "Edit";
-        editBtn.addEventListener("click", () => populatePetFormForEdit(pet));
+        if (isManager()) {
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-outline-accent btn-small";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", () => populatePetFormForEdit(pet));
 
-        const deleteBtn = document.createElement("button");
-        deleteBtn.type = "button";
-        deleteBtn.className = "btn btn-danger btn-small";
-        deleteBtn.textContent = "Delete";
-        deleteBtn.addEventListener("click", () => {
-          askDeleteConfirmation(
-            "Delete Pet Record",
-            `Are you sure you want to permanently delete "${pet.name}" (ID #${pet.id}, Microchip ${pet.microchipNumber})?`,
-            () => performDeletePet(pet)
-          );
-        });
+          const deleteBtn = document.createElement("button");
+          deleteBtn.type = "button";
+          deleteBtn.className = "btn btn-danger btn-small";
+          deleteBtn.textContent = "Delete";
+          deleteBtn.addEventListener("click", () => {
+            askDeleteConfirmation(
+              "Delete Pet Record",
+              `Are you sure you want to permanently delete "${pet.name}" (ID #${pet.id}, Microchip ${pet.microchipNumber})?`,
+              () => performDeletePet(pet)
+            );
+          });
+          btnWrap.append(editBtn, deleteBtn);
+        }
 
-        btnWrap.append(inspectBtn, editBtn, deleteBtn);
         actionTd.appendChild(btnWrap);
         tr.appendChild(actionTd);
         els.petsBody.appendChild(tr);
@@ -425,11 +559,9 @@ function resetPetForm(clearBanner = true) {
   els.petEditId.value = "";
   els.petForm.reset();
   clearFormErrors(els.petForm, "data-pet-error");
-  if (clearBanner) {
-    setBanner(els.petFormStatus, "", "");
-  }
+  if (clearBanner) setBanner(els.petFormStatus, "", "");
   els.petFormTitle.textContent = "Register New Pet";
-  els.petFormModeHint.textContent = "POST /api/pets";
+  els.petFormModeHint.textContent = "POST /api/pets (CLINIC_MANAGER)";
   els.petSubmitBtn.textContent = "Create Pet (POST)";
   els.petPatchBtn.hidden = true;
 }
@@ -455,16 +587,7 @@ function buildChangedPetPatchPayload() {
   const current = buildFullPetPayload();
   const snap = state.editingPetSnapshot || {};
   const diff = {};
-  const fields = [
-    "microchipNumber",
-    "name",
-    "species",
-    "breed",
-    "age",
-    "ownerId",
-    "ownerEmail",
-  ];
-  for (const key of fields) {
+  for (const key of ["microchipNumber", "name", "species", "breed", "age", "ownerId", "ownerEmail"]) {
     const origVal = snap[key] ?? null;
     const newVal = current[key] ?? null;
     if (origVal !== newVal && newVal !== null) {
@@ -485,80 +608,51 @@ async function submitPetForm(mode) {
   if (isPatch) {
     payload = buildChangedPetPatchPayload();
     if (Object.keys(payload).length === 0) {
-      setBanner(
-        els.petFormStatus,
-        "empty",
-        "No fields were changed. Modify at least one field before sending PATCH."
-      );
+      setBanner(els.petFormStatus, "empty", "No fields were changed. Modify at least one field before sending PATCH.");
       return;
     }
   } else {
     payload = buildFullPetPayload();
     if (payload.age !== null && Number.isNaN(payload.age)) {
-      renderFieldErrors(els.petForm, "data-pet-error", [
-        { field: "age", message: "Age must be a valid integer." },
-      ]);
+      renderFieldErrors(els.petForm, "data-pet-error", [{ field: "age", message: "Age must be a valid integer." }]);
       setBanner(els.petFormStatus, "error", "Please fix the highlighted fields.");
       return;
     }
   }
 
-  const originalSubmitText = els.petSubmitBtn.textContent;
   const originalPatchText = els.petPatchBtn.textContent;
   els.petSubmitBtn.disabled = true;
   els.petPatchBtn.disabled = true;
-  els.petSubmitBtn.textContent = isPatch ? originalSubmitText : "Saving...";
   if (isPatch) els.petPatchBtn.textContent = "Patching...";
-  setBanner(els.petFormStatus, "loading", "Sending request to server...");
+  else els.petSubmitBtn.textContent = "Saving...";
+  setBanner(els.petFormStatus, "loading", "Sending authenticated CSRF-protected request...");
 
   try {
     let saved;
     if (!isEdit) {
       saved = await postJson("/api/pets", payload);
-      setBanner(
-        els.petFormStatus,
-        "success",
-        `Created pet "${saved.name}" (ID #${saved.id}, Microchip ${saved.microchipNumber}).`
-      );
+      setBanner(els.petFormStatus, "success", `Created pet "${saved.name}" (ID #${saved.id}, Microchip ${saved.microchipNumber}).`);
     } else if (isPatch) {
       saved = await patchJson(`/api/pets/${encodeURIComponent(editId)}`, payload);
-      setBanner(
-        els.petFormStatus,
-        "success",
-        `Patched pet #${saved.id} (${Object.keys(payload).join(", ")} updated).`
-      );
+      setBanner(els.petFormStatus, "success", `Patched pet #${saved.id} (${Object.keys(payload).join(", ")} updated).`);
     } else {
       saved = await putJson(`/api/pets/${encodeURIComponent(editId)}`, payload);
-      setBanner(
-        els.petFormStatus,
-        "success",
-        `Replaced pet #${saved.id} ("${saved.name}") via PUT.`
-      );
+      setBanner(els.petFormStatus, "success", `Replaced pet #${saved.id} ("${saved.name}") via PUT.`);
     }
 
     resetPetForm(false);
-    await Promise.all([
-      loadPets(),
-      loadOwners(),
-      loadSpeciesOptions(),
-      loadBookingPetOptions(),
-    ]);
+    await Promise.all([loadPets(), loadOwners(), loadSpeciesOptions(), loadBookingPetOptions()]);
     if (saved && saved.id) {
       els.lookupIdInput.value = String(saved.id);
       await loadPetDetail(saved.id);
     }
   } catch (error) {
-    // Keep failed form values so the user can correct and resubmit
     renderFieldErrors(els.petForm, "data-pet-error", error.fieldErrors);
     setBanner(els.petFormStatus, "error", formatErrorMessage(error));
   } finally {
     els.petSubmitBtn.disabled = false;
     els.petPatchBtn.disabled = false;
-    if (els.petEditId.value === "") {
-      els.petSubmitBtn.textContent = "Create Pet (POST)";
-    } else {
-      els.petSubmitBtn.textContent = "Update Pet (PUT)";
-    }
+    els.petSubmitBtn.textContent = els.petEditId.value === "" ? "Create Pet (POST)" : "Update Pet (PUT)";
     els.petPatchBtn.textContent = originalPatchText;
   }
 }
@@ -567,31 +661,16 @@ async function performDeletePet(pet) {
   setBanner(els.petsStatus, "loading", `Deleting pet "${pet.name}" (#${pet.id})...`);
   try {
     await deleteRequest(`/api/pets/${encodeURIComponent(pet.id)}`);
-    if (String(els.petEditId.value) === String(pet.id)) {
-      resetPetForm(true);
-    }
+    if (String(els.petEditId.value) === String(pet.id)) resetPetForm(true);
     if (Number(state.selectedPetId) === Number(pet.id)) {
       state.selectedPetId = null;
       els.detailContainer.replaceChildren();
       setBanner(els.detailStatus, "", "");
     }
-    await Promise.all([
-      loadPets(),
-      loadOwners(),
-      loadSpeciesOptions(),
-      loadBookingPetOptions(),
-    ]);
-    setBanner(
-      els.petFormStatus,
-      "success",
-      `Deleted pet "${pet.name}" (#${pet.id}) — HTTP 204 No Content confirmed.`
-    );
+    await Promise.all([loadPets(), loadOwners(), loadSpeciesOptions(), loadBookingPetOptions()]);
+    setBanner(els.petFormStatus, "success", `Deleted pet "${pet.name}" (#${pet.id}) — HTTP 204 No Content confirmed.`);
   } catch (error) {
-    setBanner(
-      els.petsStatus,
-      "error",
-      `Delete rejected for "${pet.name}" (#${pet.id}): ${formatErrorMessage(error)}`
-    );
+    setBanner(els.petsStatus, "error", `Delete rejected for "${pet.name}" (#${pet.id}): ${formatErrorMessage(error)}`);
   }
 }
 
@@ -612,7 +691,6 @@ function populateOwnerDropdown(owners) {
     opt.textContent = `${owner.fullName} (${owner.email})`;
     els.petOwnerSelect.appendChild(opt);
   }
-
   if (prevValue && owners.some((o) => String(o.id) === prevValue)) {
     els.petOwnerSelect.value = prevValue;
   }
@@ -624,9 +702,7 @@ async function loadOwners() {
 
   try {
     const owners = await getJson("/api/owners");
-    if (!Array.isArray(owners)) {
-      throw new Error("Unexpected response: expected an array of owners.");
-    }
+    if (!Array.isArray(owners)) throw new Error("Unexpected response: expected array of owners.");
     state.ownersCache = owners;
     populateOwnerDropdown(owners);
 
@@ -647,31 +723,34 @@ async function loadOwners() {
       tr.appendChild(createTextCell(owner.email ?? "N/A"));
       tr.appendChild(createTextCell(String(owner.petCount ?? 0)));
 
-      const actionTd = document.createElement("td");
-      const btnWrap = document.createElement("div");
-      btnWrap.className = "row-actions";
+      if (isManager()) {
+        const actionTd = document.createElement("td");
+        const btnWrap = document.createElement("div");
+        btnWrap.className = "row-actions";
 
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "btn btn-outline-accent btn-small";
-      editBtn.textContent = "Edit";
-      editBtn.addEventListener("click", () => populateOwnerFormForEdit(owner));
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-outline-accent btn-small";
+        editBtn.textContent = "Edit";
+        editBtn.addEventListener("click", () => populateOwnerFormForEdit(owner));
 
-      const deleteBtn = document.createElement("button");
-      deleteBtn.type = "button";
-      deleteBtn.className = "btn btn-danger btn-small";
-      deleteBtn.textContent = "Delete";
-      deleteBtn.addEventListener("click", () => {
-        askDeleteConfirmation(
-          "Delete Owner Record",
-          `Are you sure you want to delete owner "${owner.fullName}" (ID #${owner.id})? Owners with registered pets are protected by 409 Conflict.`,
-          () => performDeleteOwner(owner)
-        );
-      });
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "btn btn-danger btn-small";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", () => {
+          askDeleteConfirmation(
+            "Delete Owner Record",
+            `Are you sure you want to delete owner "${owner.fullName}" (ID #${owner.id})? Owners with registered pets are protected by 409 Conflict.`,
+            () => performDeleteOwner(owner)
+          );
+        });
 
-      btnWrap.append(editBtn, deleteBtn);
-      actionTd.appendChild(btnWrap);
-      tr.appendChild(actionTd);
+        btnWrap.append(editBtn, deleteBtn);
+        actionTd.appendChild(btnWrap);
+        tr.appendChild(actionTd);
+      }
+
       els.ownersBody.appendChild(tr);
     }
   } catch (error) {
@@ -702,11 +781,9 @@ function resetOwnerForm(clearBanner = true) {
   els.ownerEditId.value = "";
   els.ownerForm.reset();
   clearFormErrors(els.ownerForm, "data-owner-error");
-  if (clearBanner) {
-    setBanner(els.ownerFormStatus, "", "");
-  }
+  if (clearBanner) setBanner(els.ownerFormStatus, "", "");
   els.ownerFormTitle.textContent = "Register New Owner";
-  els.ownerFormModeHint.textContent = "POST /api/owners";
+  els.ownerFormModeHint.textContent = "POST /api/owners (CLINIC_MANAGER)";
   els.ownerSubmitBtn.textContent = "Create Owner (POST)";
   els.ownerPatchBtn.hidden = true;
 }
@@ -734,11 +811,7 @@ async function submitOwnerForm(mode) {
       }
     }
     if (Object.keys(payload).length === 0) {
-      setBanner(
-        els.ownerFormStatus,
-        "empty",
-        "No owner fields changed. Edit at least one field before sending PATCH."
-      );
+      setBanner(els.ownerFormStatus, "empty", "No owner fields changed. Edit at least one field before sending PATCH.");
       return;
     }
   }
@@ -746,36 +819,21 @@ async function submitOwnerForm(mode) {
   const originalPatchText = els.ownerPatchBtn.textContent;
   els.ownerSubmitBtn.disabled = true;
   els.ownerPatchBtn.disabled = true;
-  if (isPatch) {
-    els.ownerPatchBtn.textContent = "Patching...";
-  } else {
-    els.ownerSubmitBtn.textContent = "Saving...";
-  }
+  if (isPatch) els.ownerPatchBtn.textContent = "Patching...";
+  else els.ownerSubmitBtn.textContent = "Saving...";
   setBanner(els.ownerFormStatus, "loading", "Sending owner request...");
 
   try {
     let saved;
     if (!isEdit) {
       saved = await postJson("/api/owners", payload);
-      setBanner(
-        els.ownerFormStatus,
-        "success",
-        `Created owner "${saved.fullName}" (ID #${saved.id}).`
-      );
+      setBanner(els.ownerFormStatus, "success", `Created owner "${saved.fullName}" (ID #${saved.id}).`);
     } else if (isPatch) {
       saved = await patchJson(`/api/owners/${encodeURIComponent(editId)}`, payload);
-      setBanner(
-        els.ownerFormStatus,
-        "success",
-        `Patched owner #${saved.id} (${Object.keys(payload).join(", ")} updated).`
-      );
+      setBanner(els.ownerFormStatus, "success", `Patched owner #${saved.id} (${Object.keys(payload).join(", ")} updated).`);
     } else {
       saved = await putJson(`/api/owners/${encodeURIComponent(editId)}`, payload);
-      setBanner(
-        els.ownerFormStatus,
-        "success",
-        `Replaced owner #${saved.id} ("${saved.fullName}") via PUT.`
-      );
+      setBanner(els.ownerFormStatus, "success", `Replaced owner #${saved.id} ("${saved.fullName}") via PUT.`);
     }
 
     resetOwnerForm(false);
@@ -786,8 +844,7 @@ async function submitOwnerForm(mode) {
   } finally {
     els.ownerSubmitBtn.disabled = false;
     els.ownerPatchBtn.disabled = false;
-    els.ownerSubmitBtn.textContent =
-      els.ownerEditId.value === "" ? "Create Owner (POST)" : "Update Owner (PUT)";
+    els.ownerSubmitBtn.textContent = els.ownerEditId.value === "" ? "Create Owner (POST)" : "Update Owner (PUT)";
     els.ownerPatchBtn.textContent = originalPatchText;
   }
 }
@@ -796,21 +853,11 @@ async function performDeleteOwner(owner) {
   setBanner(els.ownersStatus, "loading", `Deleting owner "${owner.fullName}" (#${owner.id})...`);
   try {
     await deleteRequest(`/api/owners/${encodeURIComponent(owner.id)}`);
-    if (String(els.ownerEditId.value) === String(owner.id)) {
-      resetOwnerForm(true);
-    }
+    if (String(els.ownerEditId.value) === String(owner.id)) resetOwnerForm(true);
     await Promise.all([loadOwners(), loadPets()]);
-    setBanner(
-      els.ownerFormStatus,
-      "success",
-      `Deleted owner "${owner.fullName}" (#${owner.id}) — HTTP 204 No Content confirmed.`
-    );
+    setBanner(els.ownerFormStatus, "success", `Deleted owner "${owner.fullName}" (#${owner.id}) — HTTP 204 No Content confirmed.`);
   } catch (error) {
-    setBanner(
-      els.ownersStatus,
-      "error",
-      `Delete rejected for "${owner.fullName}" (#${owner.id}): ${formatErrorMessage(error)}`
-    );
+    setBanner(els.ownersStatus, "error", `Delete rejected for "${owner.fullName}" (#${owner.id}): ${formatErrorMessage(error)}`);
   }
 }
 
@@ -839,7 +886,7 @@ async function loadBookingPetOptions() {
       els.bookingPetSelect.value = prevVal;
     }
   } catch {
-    // Error will appear in main list
+    // Error handled in main list
   }
 }
 
@@ -849,9 +896,7 @@ async function loadVeterinarians() {
 
   try {
     const vets = await getJson("/api/veterinarians");
-    if (!Array.isArray(vets)) {
-      throw new Error("Unexpected response: expected array of veterinarians.");
-    }
+    if (!Array.isArray(vets)) throw new Error("Unexpected response: expected array of veterinarians.");
     state.vetsCache = vets;
 
     const prevVetVal = els.bookingVetSelect.value;
@@ -886,19 +931,14 @@ async function loadVeterinarians() {
       tr.appendChild(createTextCell(vet.fullName));
       tr.appendChild(createTextCell(vet.licenseNumber, "code-pill"));
       tr.appendChild(createTextCell(vet.specialization));
-      const slotClass =
-        Number(vet.remainingSlots) > 0 ? "slot-pill" : "slot-pill slot-zero";
+      const slotClass = Number(vet.remainingSlots) > 0 ? "slot-pill" : "slot-pill slot-zero";
       tr.appendChild(createTextCell(`${vet.remainingSlots} remaining`, slotClass));
       tr.appendChild(createTextCell(`PHP ${Number(vet.consultationFee).toFixed(2)}`));
       els.vetsBody.appendChild(tr);
     }
   } catch (error) {
     els.vetsTableWrap.hidden = true;
-    setBanner(
-      els.vetsStatus,
-      "error",
-      `Failed to load veterinarians: ${formatErrorMessage(error)}`
-    );
+    setBanner(els.vetsStatus, "error", `Failed to load veterinarians: ${formatErrorMessage(error)}`);
   }
 }
 
@@ -908,9 +948,7 @@ async function loadAppointments() {
 
   try {
     const appts = await getJson("/api/appointments");
-    if (!Array.isArray(appts)) {
-      throw new Error("Unexpected response: expected array of appointments.");
-    }
+    if (!Array.isArray(appts)) throw new Error("Unexpected response: expected array of appointments.");
 
     if (appts.length === 0) {
       els.apptsTableWrap.hidden = true;
@@ -934,11 +972,7 @@ async function loadAppointments() {
     }
   } catch (error) {
     els.apptsTableWrap.hidden = true;
-    setBanner(
-      els.apptsStatus,
-      "error",
-      `Failed to load appointments: ${formatErrorMessage(error)}`
-    );
+    setBanner(els.apptsStatus, "error", `Failed to load appointments: ${formatErrorMessage(error)}`);
   }
 }
 
@@ -960,11 +994,7 @@ async function submitBookingForm(event) {
 
   els.bookingSubmitBtn.disabled = true;
   els.bookingSubmitBtn.textContent = "Booking atomically...";
-  setBanner(
-    els.bookingStatus,
-    "loading",
-    "Executing atomic transaction (locking veterinarian slot + creating appointment)..."
-  );
+  setBanner(els.bookingStatus, "loading", "Executing atomic transaction...");
 
   try {
     const booked = await postJson("/api/appointments/book", payload);
@@ -978,7 +1008,6 @@ async function submitBookingForm(event) {
   } catch (error) {
     renderFieldErrors(els.bookingForm, "data-booking-error", error.fieldErrors);
     setBanner(els.bookingStatus, "error", formatErrorMessage(error));
-    // Refresh veterinarians to verify rollback preserved capacity on 409 conflict
     if (error.status === 409) {
       await loadVeterinarians();
     }
@@ -993,9 +1022,7 @@ async function submitBookingForm(event) {
 function applyInitialQueryParams() {
   const urlParams = new URLSearchParams(window.location.search);
   const tab = urlParams.get("tab");
-  if (tab && els.tabPanels[tab]) {
-    switchTab(tab);
-  }
+  if (tab && els.tabPanels[tab]) switchTab(tab);
   const species = urlParams.get("species");
   if (species !== null) {
     state.species = species;
@@ -1016,15 +1043,17 @@ function applyInitialQueryParams() {
     state.size = Number(size);
     els.sizeSelect.value = String(state.size);
   }
-  return urlParams.get("petId");
+  state.initialPetId = urlParams.get("petId");
 }
 
 function wireEvents() {
+  els.loginForm.addEventListener("submit", handleLoginSubmit);
+  els.logoutBtn.addEventListener("click", handleLogout);
+
   for (const btn of els.tabButtons) {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   }
 
-  // Filter / pagination
   els.filterForm.addEventListener("submit", (event) => {
     event.preventDefault();
     state.page = 0;
@@ -1067,7 +1096,6 @@ function wireEvents() {
     loadPetDetail(els.lookupIdInput.value);
   });
 
-  // Pet form
   els.petForm.addEventListener("submit", (event) => {
     event.preventDefault();
     submitPetForm("SUBMIT");
@@ -1075,7 +1103,6 @@ function wireEvents() {
   els.petPatchBtn.addEventListener("click", () => submitPetForm("PATCH"));
   els.petCancelBtn.addEventListener("click", () => resetPetForm(true));
 
-  // Owner form
   els.ownerForm.addEventListener("submit", (event) => {
     event.preventDefault();
     submitOwnerForm("SUBMIT");
@@ -1083,7 +1110,6 @@ function wireEvents() {
   els.ownerPatchBtn.addEventListener("click", () => submitOwnerForm("PATCH"));
   els.ownerCancelBtn.addEventListener("click", () => resetOwnerForm(true));
 
-  // Atomic booking form
   els.bookingForm.addEventListener("submit", submitBookingForm);
   els.bookingResetBtn.addEventListener("click", () => {
     els.bookingForm.reset();
@@ -1091,7 +1117,6 @@ function wireEvents() {
     setBanner(els.bookingStatus, "", "");
   });
 
-  // Confirm modal
   els.confirmCancelBtn.addEventListener("click", () => {
     state.pendingConfirmAction = null;
     els.confirmDialog.close();
@@ -1100,9 +1125,7 @@ function wireEvents() {
     const action = state.pendingConfirmAction;
     state.pendingConfirmAction = null;
     els.confirmDialog.close();
-    if (typeof action === "function") {
-      await action();
-    }
+    if (typeof action === "function") await action();
   });
 }
 
@@ -1110,21 +1133,24 @@ async function init() {
   const targetOrigin = API_BASE || window.location.origin;
   els.apiOriginBadge.textContent = `API: ${targetOrigin}/api`;
 
+  setUnauthorizedHandler((msg) => {
+    showLoginScreen(msg || "Your session expired. Please sign in again.", "error");
+  });
+
   wireEvents();
-  const initialPetId = applyInitialQueryParams();
+  applyInitialQueryParams();
 
-  await Promise.all([
-    loadSpeciesOptions(),
-    loadOwners(),
-    loadPets(),
-    loadBookingPetOptions(),
-    loadVeterinarians(),
-    loadAppointments(),
-  ]);
-
-  if (initialPetId) {
-    els.lookupIdInput.value = initialPetId;
-    await loadPetDetail(initialPetId);
+  try {
+    await refreshCsrfToken();
+    const me = await getJson("/api/auth/me", { skipAuthRedirect: true });
+    applyAuthenticatedShell(me);
+    await loadAllWorkspaceData();
+  } catch (error) {
+    if (error.status === 401) {
+      showLoginScreen("Please sign in with your clinic staff account to access the registry.", "loading");
+    } else {
+      showLoginScreen(formatErrorMessage(error), "error");
+    }
   }
 }
 

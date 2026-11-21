@@ -209,6 +209,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 input[type="email"],
 input[type="datetime-local"],
@@ -499,4 +500,50 @@ tbody tr.selected-row {
   padding: 0 1.25rem;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.topbar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.82rem;
+  color: #ffffff;
+}
+
+.role-tag {
+  background: var(--accent);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.role-tag.role-reader {
+  background: #475569;
+}
+
+.auth-shell {
+  max-width: 460px;
+  margin: 2.5rem auto;
+}
+
+.role-notice {
+  margin-bottom: 1rem;
+}
+
+.manager-only[hidden] {
+  display: none !important;
 }
