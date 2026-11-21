@@ -3,6 +3,7 @@ package com.redcy.webdev2.service;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -53,6 +54,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public OwnerDTO create(CreateOwnerRequest request) {
         String fullName = requireNonBlank(request.getFullName(), "Full name is required.");
         String phone = requireNonBlank(request.getPhone(), "Phone number is required.");
@@ -67,6 +69,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public OwnerDTO update(Long id, CreateOwnerRequest request) {
         Owner existing = ownerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Owner", id));
@@ -86,6 +89,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public OwnerDTO patch(Long id, UpdateOwnerRequest request) {
         Owner existing = ownerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Owner", id));
@@ -108,6 +112,7 @@ public class OwnerService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public void delete(Long id) {
         Owner existing = ownerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Owner", id));

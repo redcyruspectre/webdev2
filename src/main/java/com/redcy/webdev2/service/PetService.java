@@ -8,6 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -89,6 +90,7 @@ public class PetService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public PetDTO create(CreatePetRequest request) {
         String microchip = requireNonBlank(request.getMicrochipNumber(), "Microchip number is required.");
         String name = requireNonBlank(request.getName(), "Pet name is required.");
@@ -114,6 +116,7 @@ public class PetService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public PetDTO update(Long id, UpdatePetRequest request) {
         String microchip = requireNonBlank(request.getMicrochipNumber(), "Microchip number is required for PUT.");
         String name = requireNonBlank(request.getName(), "Pet name is required for PUT.");
@@ -144,6 +147,7 @@ public class PetService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public PetDTO patch(Long id, UpdatePetRequest request) {
         Pet existing = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
@@ -182,6 +186,7 @@ public class PetService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public void delete(Long id) {
         Pet existing = petRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pet", id));
@@ -215,6 +220,7 @@ public class PetService {
     }
 
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public List<PetDTO> batchRegister(List<CreatePetRequest> requests) {
         List<PetDTO> saved = new ArrayList<>();
         for (CreatePetRequest req : requests) {

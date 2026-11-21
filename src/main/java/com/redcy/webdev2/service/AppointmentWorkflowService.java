@@ -2,6 +2,7 @@ package com.redcy.webdev2.service;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,6 +58,7 @@ public class AppointmentWorkflowService {
      * transaction rollback so Write #1 (slot decrement) is reverted atomically.
      */
     @Transactional
+    @PreAuthorize("hasRole('CLINIC_MANAGER')")
     public AppointmentDTO bookAppointment(BookAppointmentRequest request) {
         Veterinarian vet = veterinarianRepository.findByIdForUpdate(request.getVeterinarianId())
                 .orElseThrow(() -> new ResourceNotFoundException("Veterinarian", request.getVeterinarianId()));

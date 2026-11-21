@@ -1,13 +1,27 @@
-# Example Spring Boot configuration — copy values into environment variables before running
+# Example Spring Boot configuration — export these as environment variables locally.
+# Never commit real database passwords or working user credentials to Git.
 spring.application.name=webdev2
 server.port=8080
 
+# Restricted non-root MySQL application user (see docs/week15/evidence/mysql-least-privilege.sql)
 spring.datasource.url=jdbc:mysql://localhost:3307/webdev2_vetclinic?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-spring.datasource.username=YOUR_MYSQL_USERNAME
-spring.datasource.password=YOUR_MYSQL_PASSWORD
+spring.datasource.username=vetclinic_app
+spring.datasource.password=CHANGE_ME_STRONG_DB_PASSWORD
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
 spring.jpa.open-in-view=false
+
+# Session cookie hardening (enable secure=true when deployed over HTTPS)
+server.servlet.session.timeout=30m
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.same-site=lax
+server.servlet.session.cookie.secure=false
+
+# Local test account provisioning (set via env vars; hashed with BCrypt on startup)
+app.security.seed.manager-username=CHANGE_ME_MANAGER_USER
+app.security.seed.manager-password=CHANGE_ME_MANAGER_PASSWORD
+app.security.seed.reader-username=CHANGE_ME_READER_USER
+app.security.seed.reader-password=CHANGE_ME_READER_PASSWORD
