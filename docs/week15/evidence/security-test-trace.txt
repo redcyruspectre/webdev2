@@ -1,0 +1,240 @@
+﻿=== SCENARIO 1a: Anonymous GET /api/pets -> 401 Unauthorized ===
+HTTP/1.1 401 
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 125
+Date: Mon, 14 Dec 2026 11:07:19 GMT
+
+{"status":401,"message":"Authentication required. Please sign in.","timestamp":"2026-12-14T19:07:19.088858700","errors":null}
+
+=== SCENARIO 1b: Anonymous GET /api/auth/me -> 401 Unauthorized ===
+HTTP/1.1 401 
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 125
+Date: Mon, 14 Dec 2026 11:07:19 GMT
+
+{"status":401,"message":"Authentication required. Please sign in.","timestamp":"2026-12-14T19:07:19.246073400","errors":null}
+
+=== SCENARIO 3: Invalid Password Login POST /api/auth/login -> 401 Unauthorized ===
+HTTP/1.1 401 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:21 GMT
+
+{"status":401,"message":"Invalid username or password.","timestamp":"2026-12-14T19:07:21.1018635","errors":null}
+
+=== SCENARIO 2: Valid Manager Login POST /api/auth/login -> 200 OK (Set-Cookie HttpOnly, SameSite=Lax) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:22 GMT
+
+{"id":1,"username":"clinic_mgr_demo","fullName":"Dr. Elena Cruz (Clinic Manager)","role":"CLINIC_MANAGER"}
+
+=== SCENARIO 2b: Authenticated GET /api/auth/me (No passwordHash exposed) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:22 GMT
+
+{"id":1,"username":"clinic_mgr_demo","fullName":"Dr. Elena Cruz (Clinic Manager)","role":"CLINIC_MANAGER"}
+
+=== SCENARIO 4a: Valid Reader Login POST /api/auth/login -> 200 OK (Role: STAFF_READER) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"id":2,"username":"clinic_rdr_demo","fullName":"Marco Reyes (Clinic Assistant)","role":"STAFF_READER"}
+
+=== SCENARIO 4b: STAFF_READER GET /api/pets?page=0&size=5 -> 200 OK ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"content":[{"age":4,"breed":"Aspin","id":1,"microchipNumber":"MC-2026-001","name":"Bantay","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"},{"age":2,"breed":"Siamese","id":2,"microchipNumber":"MC-2026-002","name":"Muning","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Cat"},{"age":5,"breed":"Golden Retriever","id":3,"microchipNumber":"MC-2026-003","name":"Bruno","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Dog"},{"age":3,"breed":"Persian","id":4,"microchipNumber":"MC-2026-004","name":"Luna","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Cat"},{"age":1,"breed":"Cockatiel","id":5,"microchipNumber":"MC-2026-005","name":"Kiwi","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Bird"}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":5,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":5,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+
+=== SCENARIO 5a: STAFF_READER POST /api/pets WITH valid CSRF -> 403 Insufficient Role Permissions ===
+HTTP/1.1 403 
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 149
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"status":403,"message":"Access denied. Insufficient role permissions for this operation.","timestamp":"2026-12-14T19:07:23.571781300","errors":null}
+
+=== SCENARIO 5b: STAFF_READER DELETE /api/owners/1 WITH valid CSRF -> 403 Insufficient Role Permissions ===
+HTTP/1.1 403 
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 149
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"status":403,"message":"Access denied. Insufficient role permissions for this operation.","timestamp":"2026-12-14T19:07:23.669100600","errors":null}
+
+=== SCENARIO 5c: Confirm Pet count STILL 5 after denied STAFF_READER mutations ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"content":[{"age":4,"breed":"Aspin","id":1,"microchipNumber":"MC-2026-001","name":"Bantay","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"},{"age":2,"breed":"Siamese","id":2,"microchipNumber":"MC-2026-002","name":"Muning","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Cat"},{"age":5,"breed":"Golden Retriever","id":3,"microchipNumber":"MC-2026-003","name":"Bruno","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Dog"},{"age":3,"breed":"Persian","id":4,"microchipNumber":"MC-2026-004","name":"Luna","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Cat"},{"age":1,"breed":"Cockatiel","id":5,"microchipNumber":"MC-2026-005","name":"Kiwi","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Bird"}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":5,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":5,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+
+=== SCENARIO 7a: CLINIC_MANAGER POST /api/pets WITHOUT CSRF -> 403 CSRF Token Missing/Invalid ===
+HTTP/1.1 403 
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 149
+Date: Mon, 14 Dec 2026 11:07:23 GMT
+
+{"status":403,"message":"CSRF token missing or invalid. Refresh /api/auth/csrf and retry.","timestamp":"2026-12-14T19:07:23.848352600","errors":null}
+
+=== SCENARIO 6a: CLINIC_MANAGER POST /api/pets WITH valid CSRF -> 201 Created ===
+HTTP/1.1 201 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Location: http://localhost:8080/api/pets/6
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:24 GMT
+
+{"age":3,"breed":"Corgi","id":6,"microchipNumber":"MC-F3-LIVE-01","name":"Biscuit","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"}
+
+=== SCENARIO 6b: CLINIC_MANAGER DELETE /api/pets/6 WITH valid CSRF -> 204 No Content ===
+HTTP/1.1 204 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Date: Mon, 14 Dec 2026 11:07:24 GMT
+
+
+=== SCENARIO 8a: POST /api/auth/logout WITH valid CSRF -> 200 OK (Session Invalidated) ===
+HTTP/1.1 200 
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:07:24 GMT
+
+{"message":"Signed out successfully."}
+
+=== SCENARIO 8b: GET /api/pets AFTER logout -> 401 Unauthorized ===
+HTTP/1.1 401 
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 125
+Date: Mon, 14 Dec 2026 11:07:24 GMT
+
+{"status":401,"message":"Authentication required. Please sign in.","timestamp":"2026-12-14T19:07:24.549659900","errors":null}
+

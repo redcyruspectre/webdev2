@@ -3,6 +3,7 @@ package com.redcy.webdev2;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -26,6 +28,7 @@ import com.redcy.webdev2.repository.VeterinarianRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "manager-test", roles = "CLINIC_MANAGER")
 class Week14CrudAndWorkflowIntegrationTest {
 
     @Autowired
@@ -41,6 +44,7 @@ class Week14CrudAndWorkflowIntegrationTest {
     void ownerFullCrudLifecycleAndConflictRules() throws Exception {
         // 1. Validation error (400) with field-level details
         mockMvc.perform(post("/api/owners")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "fullName": "A", "phone": "123", "email": "invalid-email" }
@@ -51,6 +55,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 2. Duplicate email conflict (409)
         mockMvc.perform(post("/api/owners")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "fullName": "Duplicate Maria", "phone": "0917-000-0000", "email": "maria.santos@example.com" }
@@ -60,6 +65,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 3. Create Owner (201)
         MvcResult created = mockMvc.perform(post("/api/owners")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "fullName": "Liza Bautista", "phone": "0920-555-0199", "email": "liza.bautista@example.com" }
@@ -75,6 +81,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 4. PUT full replacement (200)
         mockMvc.perform(put("/api/owners/" + ownerId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "fullName": "Liza B. Cruz", "phone": "0920-555-0200", "email": "liza.cruz@example.com" }
@@ -85,6 +92,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 5. PATCH partial update (phone only; fullName and email preserved)
         mockMvc.perform(patch("/api/owners/" + ownerId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "phone": "0920-555-9999" }
@@ -95,7 +103,7 @@ class Week14CrudAndWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.email").value("liza.cruz@example.com"));
 
         // 6. DELETE unreferenced owner (204) -> subsequent GET returns 404
-        mockMvc.perform(delete("/api/owners/" + ownerId))
+        mockMvc.perform(delete("/api/owners/" + ownerId).with(csrf()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/owners/" + ownerId))
@@ -104,7 +112,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
     @Test
     void deletingOwnerWithRegisteredPetsIsRejectedWith409() throws Exception {
-        mockMvc.perform(delete("/api/owners/1"))
+        mockMvc.perform(delete("/api/owners/1").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message", containsString("registered pet")));
@@ -118,6 +126,7 @@ class Week14CrudAndWorkflowIntegrationTest {
     void petCrudWithOwnerRelationshipPutPatchAndDeletePolicy() throws Exception {
         // 1. Create Pet linked to Owner #2 (Carlos Mendoza)
         MvcResult created = mockMvc.perform(post("/api/pets")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -139,6 +148,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 2. PUT full replacement (reassign owner to #3 Anna Reyes)
         mockMvc.perform(put("/api/pets/" + petId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -157,6 +167,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 3. PATCH partial update (age only; name & owner remain unchanged)
         mockMvc.perform(patch("/api/pets/" + petId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "age": 4 }
@@ -167,11 +178,12 @@ class Week14CrudAndWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.age").value(4));
 
         // 4. DELETE pet with no appointments -> 204
-        mockMvc.perform(delete("/api/pets/" + petId))
+        mockMvc.perform(delete("/api/pets/" + petId).with(csrf()))
                 .andExpect(status().isNoContent());
 
         // 5. Missing ownerId returns 404
         mockMvc.perform(post("/api/pets")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -185,7 +197,7 @@ class Week14CrudAndWorkflowIntegrationTest {
                 .andExpect(jsonPath("$.status").value(404));
 
         // 6. Seeded Pet #3 (Bruno) has an appointment -> DELETE rejected with 409
-        mockMvc.perform(delete("/api/pets/3"))
+        mockMvc.perform(delete("/api/pets/3").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message", containsString("scheduled appointment")));
@@ -199,6 +211,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 1. Validation error (400) when fields missing
         mockMvc.perform(post("/api/appointments/book")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "petId": null, "veterinarianId": null, "appointmentDate": null, "reason": "X" }
@@ -209,6 +222,7 @@ class Week14CrudAndWorkflowIntegrationTest {
 
         // 2. Success path: ONE atomic call decrements veterinarian.remainingSlots AND inserts appointment
         mockMvc.perform(post("/api/appointments/book")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -231,6 +245,7 @@ class Week14CrudAndWorkflowIntegrationTest {
         // Same veterinarian + same timestamp flushes Write #1 (slot decrement) then fails duplicate-slot check,
         // rolling back Write #1 atomically so remainingSlots stays unchanged.
         mockMvc.perform(post("/api/appointments/book")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

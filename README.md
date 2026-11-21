@@ -1,32 +1,35 @@
-# WebDev 2 — Week 14 (F2): Full Browser CRUD & Atomic Business Workflow (`week14`)
+# WebDev 2 — Week 15 (F3): Authentication & Authorization (`week15`)
 
-Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`) from `week13` with full vanilla HTML/CSS/JavaScript CRUD for two principal resources (**Pets** & **Owners**), live relationship selectors, deliberate `409 Conflict` delete policies, and a single-endpoint atomic **Appointment Booking** transaction with post-write rollback verification.
+Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`, `ClinicAccount`) from `week14` by adding **Spring Security 7.2.0** server-side session authentication (`HttpOnly`, `SameSite=Lax`), **BCrypt** adaptive password hashing (`BCryptPasswordEncoder(12)`), **CSRF protection** (`X-CSRF-TOKEN` via `GET /api/auth/csrf`), and **two-role authorization** (`STAFF_READER` vs. `CLINIC_MANAGER`) enforced at both the HTTP filter chain and `@PreAuthorize` service boundary.
 
 ## How to Run & Verify
 
 ```powershell
-# 1. Run all 32 automated tests (CRUD, validation, delete conflicts, atomic rollback)
+# 1. Run all 36 automated tests (incl. 8 end-to-end real-session/BCrypt/CSRF security scenarios)
 .\mvnw.cmd clean test
 
-# 2. Run against local MySQL server (database: webdev2_vetclinic; see application.properties.example)
+# 2. Provision restricted MySQL user once (see docs/week15/evidence/mysql-least-privilege.sql)
+# 3. Export local env vars (zero working credentials committed to Git) and start the app:
 $env:MYSQL_PORT = "3307"
 $env:MYSQL_DB = "webdev2_vetclinic"
-$env:MYSQL_USER = "root"
-$env:MYSQL_PASSWORD = "<your-mysql-password>"
+$env:MYSQL_USER = "vetclinic_app"
+$env:MYSQL_PASSWORD = "<your-vetclinic_app-password>"
+$env:APP_MANAGER_USERNAME = "manager_local"
+$env:APP_MANAGER_PASSWORD = "<choose-a-local-manager-password>"
+$env:APP_READER_USERNAME = "reader_local"
+$env:APP_READER_PASSWORD = "<choose-a-local-reader-password>"
 .\mvnw.cmd spring-boot:run
 
-# Optional offline verification using H2 (MySQL compatibility mode)
+# Optional offline H2 run (with env-var accounts above)
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-Open **`http://localhost:8080/`** in your browser to use all three tabs:
-1. **Pets CRUD** (`POST`, `PUT`, `PATCH`, `DELETE`, dynamic Owner `<select>`, pagination & filter, Pet Detail Inspector)
-2. **Owners CRUD** (`POST`, `PUT`, `PATCH`, `DELETE` with `409 Conflict` protection when pets exist)
-3. **Atomic Booking Workflow** (`POST /api/appointments/book` locking veterinarian capacity + creating appointment in one `@Transactional` call)
+Open **`http://localhost:8080/`** to sign in and test role-aware CRUD (`STAFF_READER` read-only vs. `CLINIC_MANAGER` full CRUD + atomic booking).
 
-## Week 14 (F2) Deliverables
+## Week 15 (F3) Deliverables
 
-- **Lecture Evidence:** [docs/week14/lecture.md](docs/week14/lecture.md)
-- **Lab / Checkpoint Evidence:** [docs/week14/checkpoint.md](docs/week14/checkpoint.md)
-- **Captured Screenshots, HTTP Traces & SQL Verification:** [docs/week14/evidence/](docs/week14/evidence/)
-- **Updated API Contract & Postman Collection:** [API.md](API.md), [api_tests.json](api_tests.json), and [answers.md](answers.md)
+- **Lecture Analysis:** [docs/week15/lecture.md](docs/week15/lecture.md)
+- **8-Scenario Security Matrix:** [docs/week15/security_tests.md](docs/week15/security_tests.md)
+- **Checkpoint & Provisioning Guide:** [docs/week15/checkpoint.md](docs/week15/checkpoint.md)
+- **Redacted Evidence & Least-Privilege SQL:** [docs/week15/evidence/](docs/week15/evidence/)
+- **Updated API Contract & Config Template:** [API.md](API.md), [src/main/resources/application.properties.example](src/main/resources/application.properties.example), and [answers.md](answers.md)

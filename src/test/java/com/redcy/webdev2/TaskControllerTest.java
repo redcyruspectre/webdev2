@@ -1,5 +1,6 @@
 package com.redcy.webdev2;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -46,7 +47,7 @@ class TaskControllerTest {
 
     @Test
     void invalidFormRedisplaysTaskFormWithErrors() throws Exception {
-        mockMvc.perform(post("/tasks").param("title", "X"))
+        mockMvc.perform(post("/tasks").with(csrf()).param("title", "X"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("task-form"))
                 .andExpect(model().attributeHasFieldErrors("task", "title"));
@@ -55,6 +56,7 @@ class TaskControllerTest {
     @Test
     void validFormSavesAndRedirectsToList() throws Exception {
         mockMvc.perform(post("/tasks")
+                        .with(csrf())
                         .param("title", "Prepare exam slides")
                         .param("description", "Summarize layered architecture"))
                 .andExpect(status().is3xxRedirection())
@@ -63,7 +65,7 @@ class TaskControllerTest {
 
     @Test
     void toggleTaskRedirectsToList() throws Exception {
-        mockMvc.perform(post("/tasks/1/toggle"))
+        mockMvc.perform(post("/tasks/1/toggle").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/tasks"));
     }

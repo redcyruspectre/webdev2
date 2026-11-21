@@ -2,6 +2,7 @@ package com.redcy.webdev2;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -17,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -27,6 +29,7 @@ import com.redcy.webdev2.service.PetService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "manager-test", roles = "CLINIC_MANAGER")
 class PetControllerIntegrationTest {
 
     @Autowired
@@ -57,6 +60,7 @@ class PetControllerIntegrationTest {
                 }
                 """;
         MvcResult createRes = mockMvc.perform(post("/api/pets")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createJson))
                 .andExpect(status().isCreated())
@@ -94,6 +98,7 @@ class PetControllerIntegrationTest {
                 }
                 """;
         MvcResult putRes = mockMvc.perform(put("/api/pets/" + createdId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateJson))
                 .andExpect(status().isOk())
@@ -103,7 +108,7 @@ class PetControllerIntegrationTest {
         System.out.println("[TASK2_PUT_200] " + putRes.getResponse().getContentAsString());
 
         // 5. DELETE /api/pets/{id} -> 204 No Content, then GET -> 404 Not Found
-        mockMvc.perform(delete("/api/pets/" + createdId))
+        mockMvc.perform(delete("/api/pets/" + createdId).with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/pets/" + createdId))
                 .andExpect(status().isNotFound());

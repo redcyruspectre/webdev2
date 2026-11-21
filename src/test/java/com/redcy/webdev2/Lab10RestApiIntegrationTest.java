@@ -1,6 +1,7 @@
 package com.redcy.webdev2;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -25,6 +27,7 @@ import com.redcy.webdev2.repository.PetRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser(username = "manager-test", roles = "CLINIC_MANAGER")
 class Lab10RestApiIntegrationTest {
 
     @Autowired
@@ -66,6 +69,7 @@ class Lab10RestApiIntegrationTest {
                 }
                 """;
         MvcResult postRes = mockMvc.perform(post("/api/pets")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createPayload))
                 .andExpect(status().isCreated())
@@ -83,6 +87,7 @@ class Lab10RestApiIntegrationTest {
 
         // Task 5: Duplicate microchip -> 409 Conflict
         MvcResult conflictRes = mockMvc.perform(post("/api/pets")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createPayload))
                 .andExpect(status().isConflict())
@@ -107,6 +112,7 @@ class Lab10RestApiIntegrationTest {
                 }
                 """;
         MvcResult putRes = mockMvc.perform(put("/api/pets/" + newId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(putPayload))
                 .andExpect(status().isOk())
@@ -122,6 +128,7 @@ class Lab10RestApiIntegrationTest {
                 }
                 """;
         MvcResult patchRes = mockMvc.perform(patch("/api/pets/" + newId)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(patchPayload))
                 .andExpect(status().isOk())
@@ -133,11 +140,11 @@ class Lab10RestApiIntegrationTest {
         System.out.println("[LAB10_PATCH_200] " + patchRes.getResponse().getContentAsString());
 
         // Step 5: DELETE -> 204 No Content, second DELETE -> 404 Not Found
-        mockMvc.perform(delete("/api/pets/" + newId))
+        mockMvc.perform(delete("/api/pets/" + newId).with(csrf()))
                 .andExpect(status().isNoContent());
         System.out.println("[LAB10_DELETE_1_204] deletedId=" + newId);
 
-        mockMvc.perform(delete("/api/pets/" + newId))
+        mockMvc.perform(delete("/api/pets/" + newId).with(csrf()))
                 .andExpect(status().isNotFound());
         System.out.println("[LAB10_DELETE_2_404] secondDeleteId=" + newId);
 

@@ -2,6 +2,7 @@
 
 **Base URL:** `http://localhost:8080`  
 **Content-Type:** `application/json`  
+**Authentication & CSRF (Added in Week 15 / F3):** Server-side `HttpSession` (`JSESSIONID` cookie: `HttpOnly`, `SameSite=Lax`) + `X-CSRF-TOKEN` header required on all `POST`, `PUT`, `PATCH`, `DELETE` requests (fetch token from `GET /api/auth/csrf`).  
 **CORS:** Allowed origins `http://localhost:3000`, `http://localhost:5500`, and `http://127.0.0.1:5500` on `/api/**` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, credentials enabled).
 
 ---
@@ -177,3 +178,12 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
     - `400 Bad Request` — Validation errors or malformed date format.
     - `404 Not Found` — Pet or Veterinarian ID not found.
     - `409 Conflict` — Zero remaining slots or duplicate `(veterinarian, appointmentDate)` slot (triggers full `@Transactional` rollback of Write #1).
+
+### 10. Authentication, Session & CSRF Endpoints (Added in Week 15 / F3)
+- `GET /api/auth/csrf` *(Public)* — Returns `200 OK` `{ "headerName": "X-CSRF-TOKEN", "parameterName": "_csrf", "token": "..." }`. Store only in memory and send in `X-CSRF-TOKEN` on state-changing requests.
+- `POST /api/auth/login` *(Public, CSRF required)* — Request `{ "username": "...", "password": "..." }`. Authenticates against BCrypt-hashed `clinic_accounts`, rotates session ID & CSRF token, sets `HttpOnly; SameSite=Lax` cookie, returns `200 OK` `UserProfileDTO` (`id`, `username`, `fullName`, `role` — no password hash) or `401 Unauthorized` JSON `ErrorResponse`.
+- `GET /api/auth/me` *(Authenticated)* — Returns `200 OK` `UserProfileDTO` for the signed-in session, or `401 Unauthorized` JSON when anonymous/expired.
+- `POST /api/auth/logout` *(CSRF required)* — Invalidates server `HttpSession` and clears security context; returns `200 OK` `{ "message": "Signed out successfully." }`.
+- **Role Enforcement Summary:**
+  - `GET /api/pets/**`, `GET /api/owners/**`, `GET /api/veterinarians`, `GET /api/appointments` → `STAFF_READER` or `CLINIC_MANAGER` (`401` if anonymous).
+  - `POST`, `PUT`, `PATCH`, `DELETE` on `/api/pets/**`, `/api/owners/**`, `/api/appointments/**` → `CLINIC_MANAGER` only + valid `X-CSRF-TOKEN` (`401` if anonymous, `403` if `STAFF_READER` or missing/invalid CSRF).
