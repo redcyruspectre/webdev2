@@ -1,35 +1,30 @@
-# WebDev 2 — Week 15 (F3): Authentication & Authorization (`week15`)
+# WebDev 2 — Week 16 (F4): Tested Feature-Complete Release Candidate (`week16`)
 
-Continues the **Veterinary Clinic Registry** capstone (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`, `ClinicAccount`) from `week14` by adding **Spring Security 7.2.0** server-side session authentication (`HttpOnly`, `SameSite=Lax`), **BCrypt** adaptive password hashing (`BCryptPasswordEncoder(12)`), **CSRF protection** (`X-CSRF-TOKEN` via `GET /api/auth/csrf`), and **two-role authorization** (`STAFF_READER` vs. `CLINIC_MANAGER`) enforced at both the HTTP filter chain and `@PreAuthorize` service boundary.
+Feature-complete, multi-layer tested **Veterinary Clinic Registry** (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`, `ClinicAccount`) branched from `week15`, with **50/50 automated tests passing** (`0` failures, `0` errors, `0` skipped), safe `X-Request-Id` request correlation logging, root-cause defect fixes, and disposable MySQL transaction verification.
 
 ## How to Run & Verify
 
 ```powershell
-# 1. Run all 36 automated tests (incl. 8 end-to-end real-session/BCrypt/CSRF security scenarios)
+# 1. Run the full 50-test automated suite (unit + API/security + transaction boundary + regressions)
 .\mvnw.cmd clean test
 
-# 2. Provision restricted MySQL user once (see docs/week15/evidence/mysql-least-privilege.sql)
-# 3. Export local env vars (zero working credentials committed to Git) and start the app:
-$env:MYSQL_PORT = "3307"
-$env:MYSQL_DB = "webdev2_vetclinic"
-$env:MYSQL_USER = "vetclinic_app"
-$env:MYSQL_PASSWORD = "<your-vetclinic_app-password>"
-$env:APP_MANAGER_USERNAME = "manager_local"
-$env:APP_MANAGER_PASSWORD = "<choose-a-local-manager-password>"
-$env:APP_READER_USERNAME = "reader_local"
-$env:APP_READER_PASSWORD = "<choose-a-local-reader-password>"
-.\mvnw.cmd spring-boot:run
+# 2. Run transaction boundary tests against disposable MySQL (webdev2_vetclinic_test)
+$env:MYSQL_TEST_PORT = "3307"
+$env:MYSQL_TEST_DB = "webdev2_vetclinic_test"
+$env:MYSQL_TEST_USER = "vetclinic_app"
+$env:MYSQL_TEST_PASSWORD = "<your-vetclinic_app-password>"
+.\mvnw.cmd test -Dtest=Week16TransactionBoundaryIntegrationTest -Dspring.profiles.active=mysql-it
 
-# Optional offline H2 run (with env-var accounts above)
-.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=h2
+# 3. Start locally with env-provisioned accounts (see src/main/resources/application.properties.example)
+.\mvnw.cmd spring-boot:run
 ```
 
-Open **`http://localhost:8080/`** to sign in and test role-aware CRUD (`STAFF_READER` read-only vs. `CLINIC_MANAGER` full CRUD + atomic booking).
+## Week 16 (F4) Deliverables
 
-## Week 15 (F3) Deliverables
-
-- **Lecture Analysis:** [docs/week15/lecture.md](docs/week15/lecture.md)
-- **8-Scenario Security Matrix:** [docs/week15/security_tests.md](docs/week15/security_tests.md)
-- **Checkpoint & Provisioning Guide:** [docs/week15/checkpoint.md](docs/week15/checkpoint.md)
-- **Redacted Evidence & Least-Privilege SQL:** [docs/week15/evidence/](docs/week15/evidence/)
-- **Updated API Contract & Config Template:** [API.md](API.md), [src/main/resources/application.properties.example](src/main/resources/application.properties.example), and [answers.md](answers.md)
+- **Lecture Analysis:** [docs/week16/lecture.md](docs/week16/lecture.md)
+- **Traceable Test Matrix:** [docs/week16/test_matrix.md](docs/week16/test_matrix.md)
+- **Test Execution Report (`50/50`):** [docs/week16/test_report.md](docs/week16/test_report.md)
+- **Defect Log & Root-Cause Repairs:** [docs/week16/defects.md](docs/week16/defects.md)
+- **Checkpoint & Config Guide:** [docs/week16/checkpoint.md](docs/week16/checkpoint.md)
+- **Evidence Folder:** [docs/week16/evidence/](docs/week16/evidence/)
+- **Submission Summary:** [answers.md](answers.md) · **API Contract:** [API.md](API.md)

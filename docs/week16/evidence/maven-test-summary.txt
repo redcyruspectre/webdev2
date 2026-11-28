@@ -1,0 +1,32 @@
+﻿[INFO] --- surefire:3.6.1:test (default-test) @ webdev2 ---
+[INFO] Running com.redcy.webdev2.Lab10RestApiIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 35.68 s -- in com.redcy.webdev2.Lab10RestApiIntegrationTest
+[INFO] Running com.redcy.webdev2.Lab11RestApiHardeningTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.443 s -- in com.redcy.webdev2.Lab11RestApiHardeningTest
+[INFO] Running com.redcy.webdev2.Lab9RelationshipsIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.134 s -- in com.redcy.webdev2.Lab9RelationshipsIntegrationTest
+[INFO] Running com.redcy.webdev2.PetControllerIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.533 s -- in com.redcy.webdev2.PetControllerIntegrationTest
+[INFO] Running com.redcy.webdev2.service.AppointmentWorkflowServiceUnitTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.559 s -- in com.redcy.webdev2.service.AppointmentWorkflowServiceUnitTest
+[INFO] Running com.redcy.webdev2.service.ClinicDomainServiceUnitTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.298 s -- in com.redcy.webdev2.service.ClinicDomainServiceUnitTest
+[INFO] Running com.redcy.webdev2.TaskControllerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.355 s -- in com.redcy.webdev2.TaskControllerTest
+[INFO] Running com.redcy.webdev2.Webdev2ApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.032 s -- in com.redcy.webdev2.Webdev2ApplicationTests
+[INFO] Running com.redcy.webdev2.Week13FrontendAndApiIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.358 s -- in com.redcy.webdev2.Week13FrontendAndApiIntegrationTest
+[INFO] Running com.redcy.webdev2.Week14CrudAndWorkflowIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.773 s -- in com.redcy.webdev2.Week14CrudAndWorkflowIntegrationTest
+[INFO] Running com.redcy.webdev2.Week15SecurityIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.25 s -- in com.redcy.webdev2.Week15SecurityIntegrationTest
+[INFO] Running com.redcy.webdev2.Week16ApiAndSecurityMatrixTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.65 s -- in com.redcy.webdev2.Week16ApiAndSecurityMatrixTest
+[INFO] Running com.redcy.webdev2.Week16TransactionBoundaryIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.194 s -- in com.redcy.webdev2.Week16TransactionBoundaryIntegrationTest
+[INFO] Results:
+[INFO] Tests run: 50, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:47 min
+[INFO] Finished at: 2026-12-14T19:20:28+08:00

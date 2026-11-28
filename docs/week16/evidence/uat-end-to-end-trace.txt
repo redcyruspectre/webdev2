@@ -1,0 +1,322 @@
+﻿=== UAT-1a: Invalid login -> 401 JSON + X-Request-Id ===
+HTTP/1.1 401 
+X-Request-Id: 79f1cb25-0b7b-411e-9b89-3ac15f32d24f
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:38 GMT
+
+{"status":401,"message":"Invalid username or password.","timestamp":"2026-12-14T19:22:38.1968464","errors":null}
+
+=== UAT-1b: Valid Manager login -> 200 OK ===
+HTTP/1.1 200 
+X-Request-Id: e5bd2d7e-830e-40c1-b48c-299c19d274c2
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:39 GMT
+
+{"id":1,"username":"uat_manager","fullName":"Dr. Elena Cruz (Clinic Manager)","role":"CLINIC_MANAGER"}
+
+=== UAT-2a: GET /api/pets?page=0&size=5 -> 200 OK ===
+HTTP/1.1 200 
+X-Request-Id: 54b51e68-0bc7-4bd6-9cc3-3c1627957639
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:39 GMT
+
+{"content":[{"age":4,"breed":"Aspin","id":1,"microchipNumber":"MC-2026-001","name":"Bantay","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Dog"},{"age":2,"breed":"Siamese","id":2,"microchipNumber":"MC-2026-002","name":"Muning","ownerEmail":"maria.santos@example.com","ownerId":1,"ownerName":"Maria Santos","species":"Cat"},{"age":5,"breed":"Golden Retriever","id":3,"microchipNumber":"MC-2026-003","name":"Bruno","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Dog"},{"age":3,"breed":"Persian","id":4,"microchipNumber":"MC-2026-004","name":"Luna","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Cat"},{"age":1,"breed":"Cockatiel","id":5,"microchipNumber":"MC-2026-005","name":"Kiwi","ownerEmail":"anna.reyes@example.com","ownerId":3,"ownerName":"Anna Reyes","species":"Bird"}],"empty":false,"first":true,"last":true,"number":0,"numberOfElements":5,"pageable":{"offset":0,"pageNumber":0,"pageSize":5,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":5,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":5,"totalPages":1}
+
+=== UAT-2b: GET /api/pets?species=Reptile (Empty State) -> 200 OK content=[] ===
+HTTP/1.1 200 
+X-Request-Id: 1cdbb719-6b3d-46da-b536-1a93d7bcfbb5
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:39 GMT
+
+{"content":[],"empty":true,"first":true,"last":true,"number":0,"numberOfElements":0,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":0,"totalPages":0}
+
+=== UAT-2c: Defect #1 Retest GET /api/pets?sort=nonExistentField -> 400 Bad Request ===
+HTTP/1.1 400 
+X-Request-Id: 2fc50bfd-d61d-4d92-a884-a1e1e738d769
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:39 GMT
+Connection: close
+
+{"status":400,"message":"Unsupported sort field 'nonExistentField'. Allowed fields: [breed, microchipNumber, id, age, species, name]","timestamp":"2026-12-14T19:22:39.6034458","errors":null}
+
+=== UAT-3: Create Pet linked to Owner #2 -> 201 Created ===
+HTTP/1.1 201 
+X-Request-Id: a9ac07b0-6b40-4e85-8547-1924338377f4
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Location: http://localhost:8080/api/pets/6
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:39 GMT
+
+{"age":2,"breed":"Ragdoll","id":6,"microchipNumber":"MC-UAT-01","name":"Mochi","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Cat"}
+
+=== UAT-4: PATCH /api/pets/6 (age=3) -> 200 OK ===
+HTTP/1.1 200 
+X-Request-Id: 4bdf1980-cf59-42d9-a4a0-11a1d0b4a495
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:40 GMT
+
+{"age":3,"breed":"Ragdoll","id":6,"microchipNumber":"MC-UAT-01","name":"Mochi","ownerEmail":"carlos.mendoza@example.com","ownerId":2,"ownerName":"Carlos Mendoza","species":"Cat"}
+
+=== UAT-5a: DELETE /api/owners/1 (Has pets) -> 409 Conflict ===
+HTTP/1.1 409 
+X-Request-Id: ef22dc7d-2a36-45f5-ad4c-d4cf65446f6a
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:40 GMT
+
+{"status":409,"message":"Cannot delete owner 'Maria Santos' because they still have 2 registered pet(s). Reassign or remove those pets first.","timestamp":"2026-12-14T19:22:40.1269197","errors":null}
+
+=== UAT-5b: DELETE /api/pets/6 -> 204 No Content ===
+HTTP/1.1 204 
+X-Request-Id: 43e2edf5-a299-460d-96e5-51a71f75a10f
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Date: Mon, 14 Dec 2026 11:22:40 GMT
+
+
+=== UAT-5c: Reload GET /api/pets/6 -> 404 Not Found ===
+HTTP/1.1 404 
+X-Request-Id: 9a80d38c-b559-4155-a144-d7093106a414
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:40 GMT
+
+{"status":404,"message":"Pet not found with id: 6","timestamp":"2026-12-14T19:22:40.3568667","errors":null}
+
+=== UAT-6: Invalid Pet payload -> 400 Field Errors ===
+HTTP/1.1 400 
+X-Request-Id: a2b502be-081e-4ed7-90e8-31e7cdb7a03a
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:40 GMT
+Connection: close
+
+{"status":400,"message":"Validation failed","timestamp":"2026-12-14T19:22:40.4615174","errors":[{"field":"microchipNumber","message":"Microchip number is required."},{"field":"species","message":"Pet species is required."},{"field":"ownerEmail","message":"Owner email must be a valid email address."},{"field":"age","message":"Age must be 0 or greater."},{"field":"microchipNumber","message":"Microchip number must be between 3 and 50 characters."},{"field":"name","message":"Pet name must be between 2 and 100 characters."}]}
+
+=== UAT-7a: Reader Login -> 200 OK ===
+HTTP/1.1 200 
+X-Request-Id: 8af2191a-f6e9-4463-ac3c-f10eb1a8638b
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+{"id":2,"username":"uat_reader","fullName":"Marco Reyes (Clinic Assistant)","role":"STAFF_READER"}
+
+=== UAT-7b: Reader POST /api/pets (with valid CSRF) -> 403 Role Denied ===
+HTTP/1.1 403 
+X-Request-Id: aefc5577-dbd6-49cb-be72-e94055c0e500
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 149
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+{"status":403,"message":"Access denied. Insufficient role permissions for this operation.","timestamp":"2026-12-14T19:22:41.391148200","errors":null}
+
+=== UAT-8a: Atomic Book Appointment -> 201 Created (Vet #1 slots 3->2) ===
+HTTP/1.1 201 
+X-Request-Id: 0e77259a-9063-49b0-96d7-a16eec1445e8
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+Location: http://localhost:8080/api/appointments/2
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+{"id":2,"appointmentDate":"2026-12-05T10:30:00","reason":"UAT wellness exam","status":"SCHEDULED","consultationFee":650.00,"petId":1,"petName":"Bantay","ownerName":"Maria Santos","veterinarianId":1,"veterinarianName":"Dr. Elena Cruz","remainingSlotsAfterBooking":2}
+
+=== UAT-8b: Duplicate Slot Booking -> 409 Conflict (Rollback) ===
+HTTP/1.1 409 
+X-Request-Id: 329e7fba-2c16-40a8-bbd8-283a5378d2f4
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+{"status":409,"message":"Dr. Elena Cruz is already booked at 2026-12-05T10:30. Capacity decrement was rolled back.","timestamp":"2026-12-14T19:22:41.7121265","errors":null}
+
+=== UAT-8c: Verify Vet #1 remainingSlots STILL 2 after rollback ===
+HTTP/1.1 200 
+X-Request-Id: 51767450-4d47-4117-8013-eef69e19a1ee
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+[{"id":1,"fullName":"Dr. Elena Cruz","licenseNumber":"VET-SEED-101","specialization":"Small Animal Medicine","remainingSlots":2,"consultationFee":650.00},{"id":2,"fullName":"Dr. Marco Villanueva","licenseNumber":"VET-SEED-102","specialization":"Veterinary Surgery","remainingSlots":2,"consultationFee":900.00}]
+
+=== UAT-8d: Logout -> 200 OK ===
+HTTP/1.1 200 
+X-Request-Id: f69375b9-08b8-4824-b17a-67620b4425bd
+Vary: Origin
+Vary: Access-Control-Request-Method
+Vary: Access-Control-Request-Headers
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 14 Dec 2026 11:22:41 GMT
+
+{"message":"Signed out successfully."}
+
+=== UAT-8e: Post-logout GET /api/pets -> 401 Unauthorized ===
+HTTP/1.1 401 
+X-Request-Id: abebb9a8-2a08-4707-8c31-ed7456f8ae9c
+Set-Cookie: JSESSIONID=<REDACTED_SESSION_COOKIE>; Path=/; HttpOnly; SameSite=Lax
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: application/json;charset=UTF-8
+Content-Length: 125
+Date: Mon, 14 Dec 2026 11:22:42 GMT
+
+{"status":401,"message":"Authentication required. Please sign in.","timestamp":"2026-12-14T19:22:42.018973200","errors":null}
+
