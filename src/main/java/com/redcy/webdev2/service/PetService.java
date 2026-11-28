@@ -2,6 +2,7 @@ package com.redcy.webdev2.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,6 +30,9 @@ import com.redcy.webdev2.repository.PetRepository;
 public class PetService {
 
     public static final int MAX_PAGE_SIZE = 100;
+    public static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id", "name", "species", "breed", "age", "microchipNumber"
+    );
 
     private final PetRepository petRepository;
     private final OwnerRepository ownerRepository;
@@ -71,6 +75,12 @@ public class PetService {
             if (parts.length > 1 && !parts[1].isBlank()) {
                 sortDir = parts[1].trim();
             }
+        }
+
+        if (!ALLOWED_SORT_FIELDS.contains(sortField)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Unsupported sort field '" + sortField + "'. Allowed fields: " + ALLOWED_SORT_FIELDS);
         }
 
         Sort.Direction dir = "desc".equalsIgnoreCase(sortDir) ? Sort.Direction.DESC : Sort.Direction.ASC;

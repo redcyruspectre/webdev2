@@ -214,7 +214,10 @@ function switchTab(tabName) {
   if (!els.tabPanels[tabName]) tabName = "pets";
   state.activeTab = tabName;
   for (const btn of els.tabButtons) {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+    btn.tabIndex = active ? 0 : -1;
   }
   for (const [key, panel] of Object.entries(els.tabPanels)) {
     panel.hidden = key !== tabName;
@@ -1050,8 +1053,19 @@ function wireEvents() {
   els.loginForm.addEventListener("submit", handleLoginSubmit);
   els.logoutBtn.addEventListener("click", handleLogout);
 
-  for (const btn of els.tabButtons) {
+  for (let i = 0; i < els.tabButtons.length; i++) {
+    const btn = els.tabButtons[i];
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    btn.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const nextIndex = (i + delta + els.tabButtons.length) % els.tabButtons.length;
+        const nextBtn = els.tabButtons[nextIndex];
+        switchTab(nextBtn.dataset.tab);
+        nextBtn.focus();
+      }
+    });
   }
 
   els.filterForm.addEventListener("submit", (event) => {

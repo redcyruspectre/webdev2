@@ -22,10 +22,10 @@
         </div>
       </div>
     </div>
-    <nav class="tab-bar" id="main-tab-bar" aria-label="Workspace sections" hidden>
-      <button type="button" class="tab-btn active" data-tab="pets">1. Pets CRUD</button>
-      <button type="button" class="tab-btn" data-tab="owners">2. Owners CRUD</button>
-      <button type="button" class="tab-btn" data-tab="appointments">3. Atomic Booking Workflow</button>
+    <nav class="tab-bar" id="main-tab-bar" role="tablist" aria-label="Workspace sections" hidden>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-pets" data-tab="pets">1. Pets CRUD</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-owners" data-tab="owners">2. Owners CRUD</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-appointments" data-tab="appointments">3. Atomic Booking Workflow</button>
     </nav>
   </header>
 
