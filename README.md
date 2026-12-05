@@ -1,30 +1,25 @@
-# WebDev 2 — Week 16 (F4): Tested Feature-Complete Release Candidate (`week16`)
+# WebDev 2 — Week 17 (F5): Reproducible Release & Handoff (`week17`, `v1.0.0-rc1`)
 
-Feature-complete, multi-layer tested **Veterinary Clinic Registry** (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`, `ClinicAccount`) branched from `week15`, with **50/50 automated tests passing** (`0` failures, `0` errors, `0` skipped), safe `X-Request-Id` request correlation logging, root-cause defect fixes, and disposable MySQL transaction verification.
+Reproducible packaged release of the **Veterinary Clinic Registry** (`Owner`, `Pet`, `Veterinarian`, `Appointment`, `Treatment`, `ClinicAccount`) featuring vanilla HTML/CSS/JavaScript frontend, Spring Boot `4.2.0` + Spring Security `7.2.0` REST API, reviewed MySQL DDL (`db/01_schema.sql`–`03_least_privilege_user.sql`), `ddl-auto=validate` release profile, minimal `/api/health` readiness endpoint, and **`52/52` passing automated tests**.
 
-## How to Run & Verify
+## Quick Release Build & Run
 
 ```powershell
-# 1. Run the full 50-test automated suite (unit + API/security + transaction boundary + regressions)
-.\mvnw.cmd clean test
+# 1. Build, run all 52 tests, and package target/webdev2-0.0.1-SNAPSHOT.jar
+.\mvnw.cmd clean verify
 
-# 2. Run transaction boundary tests against disposable MySQL (webdev2_vetclinic_test)
-$env:MYSQL_TEST_PORT = "3307"
-$env:MYSQL_TEST_DB = "webdev2_vetclinic_test"
-$env:MYSQL_TEST_USER = "vetclinic_app"
-$env:MYSQL_TEST_PASSWORD = "<your-vetclinic_app-password>"
-.\mvnw.cmd test -Dtest=Week16TransactionBoundaryIntegrationTest -Dspring.profiles.active=mysql-it
-
-# 3. Start locally with env-provisioned accounts (see src/main/resources/application.properties.example)
-.\mvnw.cmd spring-boot:run
+# 2. Install MySQL schema, seed data, and restricted 'vetclinic_app' user (see docs/week17/setup.md)
+# 3. Export environment variables (see src/main/resources/application.properties.example) and run:
+java -jar target\webdev2-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
 ```
 
-## Week 16 (F4) Deliverables
+## Week 17 (F5) Release Documentation
 
-- **Lecture Analysis:** [docs/week16/lecture.md](docs/week16/lecture.md)
-- **Traceable Test Matrix:** [docs/week16/test_matrix.md](docs/week16/test_matrix.md)
-- **Test Execution Report (`50/50`):** [docs/week16/test_report.md](docs/week16/test_report.md)
-- **Defect Log & Root-Cause Repairs:** [docs/week16/defects.md](docs/week16/defects.md)
-- **Checkpoint & Config Guide:** [docs/week16/checkpoint.md](docs/week16/checkpoint.md)
-- **Evidence Folder:** [docs/week16/evidence/](docs/week16/evidence/)
-- **Submission Summary:** [answers.md](answers.md) · **API Contract:** [API.md](API.md)
+- **Maintainer Setup & Deployment Guide:** [docs/week17/setup.md](docs/week17/setup.md)
+- **End-User Guide:** [docs/week17/user_guide.md](docs/week17/user_guide.md)
+- **API Contract:** [API.md](API.md) · **Postman Collection:** [api_tests.json](api_tests.json)
+- **Release UAT & Restart Persistence Report:** [docs/week17/uat.md](docs/week17/uat.md)
+- **Deployment & Recovery Lecture Analysis:** [docs/week17/lecture.md](docs/week17/lecture.md)
+- **Release Notes & Week 18 Video Outline:** [docs/week17/checkpoint.md](docs/week17/checkpoint.md)
+- **Database Release Scripts:** [db/README.md](db/README.md) · **Evidence:** [docs/week17/evidence/](docs/week17/evidence/)
+- **Submission Summary:** [answers.md](answers.md)

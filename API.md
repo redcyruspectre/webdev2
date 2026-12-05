@@ -187,3 +187,9 @@ All error responses (`400`, `404`, `409`, `500`) are produced by `GlobalExceptio
 - **Role Enforcement Summary:**
   - `GET /api/pets/**`, `GET /api/owners/**`, `GET /api/veterinarians`, `GET /api/appointments` → `STAFF_READER` or `CLINIC_MANAGER` (`401` if anonymous).
   - `POST`, `PUT`, `PATCH`, `DELETE` on `/api/pets/**`, `/api/owners/**`, `/api/appointments/**` → `CLINIC_MANAGER` only + valid `X-CSRF-TOKEN` (`401` if anonymous, `403` if `STAFF_READER` or missing/invalid CSRF).
+
+### 11. Minimal Health / Readiness Check & Correlation Header (Added in Week 16–17)
+- `GET /api/health` *(Public, read-only)* — Executes `SELECT 1` against the configured database without exposing JDBC URLs, credentials, or internal actuator details.
+  - `200 OK`: `{ "status": "UP", "database": "UP", "timestamp": "..." }`
+  - `503 Service Unavailable`: `{ "status": "DEGRADED", "database": "DOWN", "timestamp": "..." }`
+- **Request Correlation (`X-Request-Id`):** Every `/api/**` response includes an `X-Request-Id` header matching structured server logs (`requestId`, `method`, `path`, `status`, `durationMs`).

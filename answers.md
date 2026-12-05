@@ -1,41 +1,33 @@
-# WEBDEV2 Week 16 (F4) — Submission Summary & Evidence Links
+# WEBDEV2 Week 17 (F5) — Release Submission Summary & Evidence Links
 
 **Course:** Web Development 2 (WEBDEV2)  
-**Milestone:** Week 16 — F4: Tested Feature-Complete Application  
+**Milestone:** Week 17 — F5: Deployment, Documentation and Release (`v1.0.0-rc1`)  
 **Repository:** https://github.com/redcyruspectre/webdev2  
-**Branch:** `week16` (branched from `week15`)
+**Branch:** `week17` (branched from `week16`)
 
 ---
 
-## Written Deliverables (`docs/week16/`)
+## Release Documentation (`docs/week17/`)
 
-- **Lecture Analysis:** [docs/week16/lecture.md](docs/week16/lecture.md)
-  - Test-layer strategy & mock/H2 limitations, non-`@Transactional` rollback false-positive prevention, CSRF vs. role test validity, root-cause diagnosis (`DEF-01`), and safe `X-Request-Id` logging/config separation.
-- **Traceable Test Matrix:** [docs/week16/test_matrix.md](docs/week16/test_matrix.md)
-  - Maps requirements to **6 isolated service unit tests**, **6 API/security matrix tests**, **2 transaction boundary integration cases**, and **8 live UAT flows**.
-- **Test Execution Report:** [docs/week16/test_report.md](docs/week16/test_report.md)
-  - Exact command (`.\mvnw.cmd clean package -B`), environment, **`50` run / `0` failures / `0` errors / `0` skipped**, pre/post transaction state table, and disposable MySQL (`mysql-it`) instructions.
-- **Defect Log:** [docs/week16/defects.md](docs/week16/defects.md)
-  - Documents `DEF-01` (unsupported sort field `500` → `400`), `DEF-02` (ARIA tablist keyboard nav & mobile layout), and `DEF-03` (`X-Request-Id` safe diagnostics) with fixes and retests.
-- **Checkpoint:** [docs/week16/checkpoint.md](docs/week16/checkpoint.md)
-- **Evidence Folder:** [docs/week16/evidence/](docs/week16/evidence/)
-  - [maven-test-summary.txt](docs/week16/evidence/maven-test-summary.txt)
-  - [uat-end-to-end-trace.txt](docs/week16/evidence/uat-end-to-end-trace.txt)
-  - [browser-desktop-login.png](docs/week16/evidence/browser-desktop-login.png)
-  - [browser-mobile-390x844.png](docs/week16/evidence/browser-mobile-390x844.png)
-  - [mysql-transaction-verification.sql](docs/week16/evidence/mysql-transaction-verification.sql)
+- **Maintainer Setup & Deployment Guide:** [docs/week17/setup.md](docs/week17/setup.md)
+  - Prerequisites, exact SQL script order (`db/01`→`03`), env-var reference (zero secrets), `.\mvnw.cmd clean verify`, packaged JAR startup (`target/webdev2-0.0.1-SNAPSHOT.jar`, `--spring.profiles.active=prod`), account provisioning, health check, and troubleshooting.
+- **End-User Guide:** [docs/week17/user_guide.md](docs/week17/user_guide.md)
+  - Role matrix (`STAFF_READER` vs. `CLINIC_MANAGER`), login/logout, all three workspace tabs, validation/conflict handling, and keyboard accessibility.
+- **Release UAT & Restart Persistence Report:** [docs/week17/uat.md](docs/week17/uat.md)
+  - Six executed release scenarios against the packaged executable JAR + full JVM stop/restart under `ddl-auto=validate` proving persisted Pet, Veterinarian capacity, and Appointment survived restart.
+- **Lecture Analysis:** [docs/week17/lecture.md](docs/week17/lecture.md)
+  - Deployment topology, same-origin/TLS/cookie/forwarded-header decisions, DBA-owned schema separation, pre-release `API_BASE` fix, and backup/recovery limitations.
+- **Checkpoint, Release Notes & Week 18 Video Outline:** [docs/week17/checkpoint.md](docs/week17/checkpoint.md)
+- **Evidence Folder:** [docs/week17/evidence/](docs/week17/evidence/)
+  - [build-verify-output.txt](docs/week17/evidence/build-verify-output.txt) (`52/52` tests passing, `BUILD SUCCESS`)
+  - [release-rehearsal-and-restart.txt](docs/week17/evidence/release-rehearsal-and-restart.txt) (two-instance packaged JAR + `ddl-auto=validate` restart persistence proof)
+  - [release-frontend-running.png](docs/week17/evidence/release-frontend-running.png)
 
 ---
 
-## Key Week 16 Source & Test Files
+## Key Release Engineering Artifacts
 
-- **New Automated Test Suites:**
-  - [AppointmentWorkflowServiceUnitTest.java](src/test/java/com/redcy/webdev2/service/AppointmentWorkflowServiceUnitTest.java) (3 isolated Mockito tests)
-  - [ClinicDomainServiceUnitTest.java](src/test/java/com/redcy/webdev2/service/ClinicDomainServiceUnitTest.java) (3 isolated Mockito tests)
-  - [Week16ApiAndSecurityMatrixTest.java](src/test/java/com/redcy/webdev2/Week16ApiAndSecurityMatrixTest.java) (6 API/security matrix tests)
-  - [Week16TransactionBoundaryIntegrationTest.java](src/test/java/com/redcy/webdev2/Week16TransactionBoundaryIntegrationTest.java) (2 non-`@Transactional` commit/rollback tests)
-- **Root-Cause Repairs & Safe Config:**
-  - [RequestCorrelationFilter.java](src/main/java/com/redcy/webdev2/config/RequestCorrelationFilter.java)
-  - [PetService.java](src/main/java/com/redcy/webdev2/service/PetService.java) & [GlobalExceptionHandler.java](src/main/java/com/redcy/webdev2/exception/GlobalExceptionHandler.java)
-  - [src/test/resources/application-mysql-it.properties](src/test/resources/application-mysql-it.properties)
-  - [src/main/resources/static/index.html](src/main/resources/static/index.html), [app.css](src/main/resources/static/css/app.css), [app.js](src/main/resources/static/js/app.js)
+- **Database Release Package:** [db/01_schema.sql](db/01_schema.sql), [db/02_seed.sql](db/02_seed.sql), [db/03_least_privilege_user.sql](db/03_least_privilege_user.sql), [db/README.md](db/README.md)
+- **Release Config & Endpoints:** [application-prod.properties](src/main/resources/application-prod.properties), [application.properties.example](src/main/resources/application.properties.example), [HealthController.java](src/main/java/com/redcy/webdev2/controller/HealthController.java), [WebConfig.java](src/main/java/com/redcy/webdev2/config/WebConfig.java), [static/js/api.js](src/main/resources/static/js/api.js)
+- **Release Smoke Tests:** [Week17ReleaseSmokeTest.java](src/test/java/com/redcy/webdev2/Week17ReleaseSmokeTest.java)
+- **Updated API Documentation:** [API.md](API.md)
