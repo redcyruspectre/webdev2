@@ -94,9 +94,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public static assets for same-origin vanilla JS frontend
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
-                        // Public CORS preflight and session auth bootstrap endpoints
+                        // Public CORS preflight, minimal health check, and session auth bootstrap endpoints
                         .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/logout").permitAll()
                         // Legacy Week 4/5 Thymeleaf routes retained for backward compatibility
                         .requestMatchers("/tasks/**", "/products/**").permitAll()

@@ -1,12 +1,15 @@
 /**
- * Session- and CSRF-aware REST client helper (Week 15 / F3).
- * - Uses credentials: "same-origin" so the HttpOnly JSESSIONID cookie is sent automatically.
- * - Keeps the CSRF token strictly in memory (never localStorage or sessionStorage).
- * - Fetches /api/auth/csrf before state-changing requests and refreshes after login/logout.
- * - Handles 204 No Content, structured ErrorResponse JSON, 401 session expiry, and network errors.
+ * Session- and CSRF-aware REST client helper (Week 17 / F5 Release).
+ * - Defaults to same-origin ("") on any deployment host/port (HTTP/HTTPS, reverse proxy, :8080, :443).
+ * - Targets http://localhost:8080 ONLY when served from a split local dev server (:3000 or :5500).
+ * - Keeps CSRF tokens strictly in memory (never localStorage or sessionStorage).
  */
-export const API_BASE =
-  window.location.port === "8080" ? "" : "http://localhost:8080";
+const LOCAL_DEV_SPLIT_PORTS = new Set(["3000", "5500"]);
+const IS_LOCAL_SPLIT_DEV =
+  LOCAL_DEV_SPLIT_PORTS.has(window.location.port) &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+
+export const API_BASE = IS_LOCAL_SPLIT_DEV ? "http://localhost:8080" : "";
 
 let csrfCache = null;
 let unauthorizedHandler = null;
