@@ -1,6 +1,6 @@
-# WebDev 2 — Lab 2: First Spring Boot Application (`week2`)
+# WebDev 2 — Lab 3: Spring MVC Controller Application (`week3`)
 
-A Spring Boot application bootstrapped with Maven and Spring Web (`spring-boot-starter-webmvc`), demonstrating Spring-managed `@Repository` and `@Service` beans, constructor-based dependency injection, externalized configuration with `@ConfigurationProperties`, and a startup `CommandLineRunner` report.
+A Spring MVC controller application built with Spring Boot, demonstrating HTTP request mapping (`@Controller`, `@RequestMapping`, `@GetMapping`, `@PostMapping`), path variables (`@PathVariable`), optional query parameter filtering (`@RequestParam(required = false)`), `Model`-driven views, Post/Redirect/Get, and explicit HTTP status codes (`ResponseEntity` and `@ResponseStatus`).
 
 ## Tech Stack
 
@@ -11,57 +11,32 @@ A Spring Boot application bootstrapped with Maven and Spring Web (`spring-boot-s
 
 ## Port
 
-The application runs on port **`8082`** (configured via `server.port=8082` in `src/main/resources/application.properties`).
+The application runs on port **`8082`** (`server.port=8082` in `src/main/resources/application.properties`).
 
-## How to Build
-
-On Windows (PowerShell / Command Prompt):
+## How to Build & Run
 
 ```powershell
+# Build & run tests
 .\mvnw.cmd clean package
-```
 
-On macOS / Linux:
-
-```bash
-./mvnw clean package
-```
-
-## How to Run
-
-On Windows (PowerShell / Command Prompt):
-
-```powershell
+# Start the application
 .\mvnw.cmd spring-boot:run
 ```
 
-On macOS / Linux:
+## Endpoints (`/books`)
 
-```bash
-./mvnw spring-boot:run
-```
+| Method | Path | Description | Status Code |
+|---|---|---|---|
+| `GET` | `/books` | Returns all books in the in-memory list | `200 OK` |
+| `GET` | `/books?author=<name>` | Filters books by author (optional query param) | `200 OK` |
+| `GET` | `/books/{id}` | Returns a single book by ID via `ResponseEntity<Book>` | `200 OK` / `404 Not Found` |
+| `GET` | `/books/{id}/view` | Populates `Model` with `"book"` and returns view `"book-detail"` | MVC view |
+| `POST` | `/books` | Adds a new book and redirects to `/books` (PRG pattern) | `201 Created` (`Location: /books`) |
 
 ## Summary of Tasks 1–5
 
-- **Task 1 — Bootstrap Spring Boot Project**: Created the `week2` branch from the existing `webdev2` repository, replaced the Week 1 files with a Maven Spring Initializr project (`com.redcy:webdev2`, Java 17, Spring Web), configured `server.port=8082`, and verified startup (`screenshot/task1.png`).
-- **Task 2 — Service & Repository Beans**: Created the `Product` model class (`name`, `price`), the `@Repository`-annotated `ProductRepository` holding an in-memory `List<Product>` of 6 items, and the `@Service`-annotated `ProductService` with price-threshold filtering.
-- **Task 3 — Constructor Injection**: Wired `ProductRepository` into `ProductService` using constructor-based dependency injection (no manual `new ProductRepository()`) and verified clean Spring Boot startup (`screenshot/task3.png`).
-- **Task 4 — Externalized Configuration**: Added `shop.name` and `shop.currency` to `src/main/resources/application.properties`, bound them to `ShopProperties` via `@ConfigurationProperties(prefix = "shop")`, and injected `ShopProperties` into `ProductService` for product formatting.
-- **Task 5 — Startup Wiring Report**: Created `ProductReportRunner` implementing `CommandLineRunner`, constructor-injected `ProductService`, and printed the formatted shop configuration and products costing above PHP 5000 automatically on startup (`screenshot/task5.png`).
-
-## Sample Startup Report Output (Task 5)
-
-```text
-================================
-       PRODUCT REPORT
-================================
-Shop: My Web Store
-Currency: PHP
-
-Products above PHP 5000:
-
-Laptop - PHP 45000
-Monitor - PHP 12000
-Printer - PHP 8500
-================================
-```
+- **Task 1 — List & Detail Endpoints:** Created `Book` model and `BookController` (`@Controller`, `@RequestMapping("/books")`) with `GET /books` and `GET /books/{id}` (`screenshot/task1.png`).
+- **Task 2 — Request Parameter Filtering:** Added `@RequestParam(name = "author", required = false)` to `GET /books` to filter by author when supplied and return all books when omitted (`screenshot/task2-without-author.png`, `screenshot/task2-with-author.png`).
+- **Task 3 — Model-Driven Detail View:** Populated `model.addAttribute("book", book)` and returned `"book-detail"` (`getBookDetailView` in `BookController.java`).
+- **Task 4 — Create Endpoint with Post/Redirect/Get:** Added `POST /books` saving the new `Book` to the in-memory `List<Book>` and returning `"redirect:/books"` (`screenshot/task4.png`).
+- **Task 5 — Meaningful Status Codes:** Refactored `GET /books/{id}` to return `ResponseEntity<Book>` (`200 OK` / `404 Not Found`) and added `@ResponseStatus(HttpStatus.CREATED)` (`201 Created`) to `POST /books` (`screenshot/task5-200.png`, `screenshot/task5-404.png`, `screenshot/task5-201.png`).
