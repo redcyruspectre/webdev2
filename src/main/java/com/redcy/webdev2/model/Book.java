@@ -5,16 +5,14 @@ public class Book {
     private Long id;
     private String title;
     private String author;
-    private int year;
 
     public Book() {
     }
 
-    public Book(Long id, String title, String author, int year) {
+    public Book(Long id, String title, String author) {
         this.id = id;
         this.title = title;
         this.author = author;
-        this.year = year;
     }
 
     public Long getId() {
@@ -39,13 +37,5 @@ public class Book {
 
     public void setAuthor(String author) {
         this.author = author;
-    }
-
-    public int getYear() {
-        return year;
-    }
-
-    public void setYear(int year) {
-        this.year = year;
     }
 }

@@ -35,8 +35,8 @@ The application runs on port **`8082`** (`server.port=8082` in `src/main/resourc
 
 ## Summary of Tasks 1–5
 
-- **Task 1 — List & Detail Endpoints:** Created `Book` model and `BookController` (`@Controller`, `@RequestMapping("/books")`) with `GET /books` and `GET /books/{id}` (`screenshot/task1.png`).
-- **Task 2 — Request Parameter Filtering:** Added `@RequestParam(name = "author", required = false)` to `GET /books` to filter by author when supplied and return all books when omitted (`screenshot/task2-without-author.png`, `screenshot/task2-with-author.png`).
-- **Task 3 — Model-Driven Detail View:** Populated `model.addAttribute("book", book)` and returned `"book-detail"` (`getBookDetailView` in `BookController.java`).
+- **Task 1 — List & Detail Endpoints:** Created `Book` model (`id`, `title`, `author`) and `BookController` (`@Controller`, `@RequestMapping("/books")`) with `GET /books` and `GET /books/{id}` (`screenshot/task1.png`).
+- **Task 2 — Request Parameter Filtering:** Added `@RequestParam(name = "author", required = false)` to `GET /books` to filter by author when supplied and return all books when omitted (`screenshot/task2-1.png`, `screenshot/task2-2.png`).
+- **Task 3 — Model-Driven Detail View:** Populated `model.addAttribute("book", found)` and returned `"book-detail"` in `getBookDetailView` (`screenshot/task3.png`).
 - **Task 4 — Create Endpoint with Post/Redirect/Get:** Added `POST /books` saving the new `Book` to the in-memory `List<Book>` and returning `"redirect:/books"` (`screenshot/task4.png`).
 - **Task 5 — Meaningful Status Codes:** Refactored `GET /books/{id}` to return `ResponseEntity<Book>` (`200 OK` / `404 Not Found`) and added `@ResponseStatus(HttpStatus.CREATED)` (`201 Created`) to `POST /books` (`screenshot/task5-200.png`, `screenshot/task5-404.png`, `screenshot/task5-201.png`).

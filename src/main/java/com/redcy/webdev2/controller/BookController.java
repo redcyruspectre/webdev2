@@ -2,6 +2,7 @@ package com.redcy.webdev2.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.http.HttpStatus;
@@ -27,16 +28,16 @@ public class BookController {
     private final AtomicLong nextId = new AtomicLong(1);
 
     public BookController() {
-        books.add(new Book(nextId.getAndIncrement(), "Clean Code", "Robert C. Martin", 2008));
-        books.add(new Book(nextId.getAndIncrement(), "Effective Java", "Joshua Bloch", 2018));
-        books.add(new Book(nextId.getAndIncrement(), "Spring in Action", "Craig Walls", 2022));
-        books.add(new Book(nextId.getAndIncrement(), "Clean Architecture", "Robert C. Martin", 2017));
-        books.add(new Book(nextId.getAndIncrement(), "Head First Java", "Kathy Sierra", 2022));
+        books.add(new Book(nextId.getAndIncrement(), "Clean Code", "Robert C. Martin"));
+        books.add(new Book(nextId.getAndIncrement(), "Effective Java", "Joshua Bloch"));
+        books.add(new Book(nextId.getAndIncrement(), "Spring in Action", "Craig Walls"));
+        books.add(new Book(nextId.getAndIncrement(), "Clean Architecture", "Robert C. Martin"));
+        books.add(new Book(nextId.getAndIncrement(), "Head First Java", "Kathy Sierra"));
     }
 
     @GetMapping
     @ResponseBody
-    public List<Book> getAllBooks(@RequestParam(name = "author", required = false) String author) {
+    public List<Book> listBooks(@RequestParam(name = "author", required = false) String author) {
         if (author == null || author.isBlank()) {
             return books;
         }
@@ -46,23 +47,19 @@ public class BookController {
                 .toList();
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Book> getBookById(@PathVariable("id") Long id) {
-        return books.stream()
-                .filter(book -> book.getId().equals(id))
-                .findFirst()
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
     @GetMapping("/{id}/view")
     public String getBookDetailView(@PathVariable("id") Long id, Model model) {
-        Book book = books.stream()
-                .filter(b -> b.getId().equals(id))
-                .findFirst()
-                .orElse(null);
-        model.addAttribute("book", book);
+        Book found = findById(id).orElse(null);
+        model.addAttribute("book", found);
         return "book-detail";
+    }
+
+    @GetMapping("/{id}")
+    @ResponseBody
+    public ResponseEntity<Book> getBookById(@PathVariable("id") Long id) {
+        return findById(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping
@@ -71,5 +68,11 @@ public class BookController {
         book.setId(nextId.getAndIncrement());
         books.add(book);
         return "redirect:/books";
+    }
+
+    private Optional<Book> findById(Long id) {
+        return books.stream()
+                .filter(book -> book.getId().equals(id))
+                .findFirst();
     }
 }
