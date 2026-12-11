@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import com.redcy.webdev2.model.Book;
@@ -29,13 +30,19 @@ public class BookController {
 
     @GetMapping
     @ResponseBody
-    public List<Book> getAllBooks() {
-        return books;
+    public List<Book> getAllBooks(@RequestParam(name = "author", required = false) String author) {
+        if (author == null || author.isBlank()) {
+            return books;
+        }
+        String query = author.trim().toLowerCase();
+        return books.stream()
+                .filter(book -> book.getAuthor().toLowerCase().contains(query))
+                .toList();
     }
 
     @GetMapping("/{id}")
     @ResponseBody
-    public Book getBookById(@PathVariable Long id) {
+    public Book getBookById(@PathVariable("id") Long id) {
         return books.stream()
                 .filter(book -> book.getId().equals(id))
                 .findFirst()
