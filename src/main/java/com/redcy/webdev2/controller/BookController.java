@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,11 +42,12 @@ public class BookController {
     }
 
     @GetMapping("/{id}")
-    @ResponseBody
-    public Book getBookById(@PathVariable("id") Long id) {
-        return books.stream()
-                .filter(book -> book.getId().equals(id))
+    public String getBookDetailView(@PathVariable("id") Long id, Model model) {
+        Book book = books.stream()
+                .filter(b -> b.getId().equals(id))
                 .findFirst()
                 .orElse(null);
+        model.addAttribute("book", book);
+        return "book-detail";
     }
 }
